@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f6df5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Task & Mind" />
+  <title>Task &amp; Mind — 思考整理・行動支援</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="app-logo" aria-hidden="true">✦</span>
+        <h1 class="app-title">Task &amp; Mind</h1>
+        <button
+          id="backup-reminder-btn"
+          class="backup-pill hidden"
+          type="button"
+          title="7日以上バックアップされていません"
+        >
+          💾 そろそろ退避
+        </button>
+      </div>
+      <div class="header-actions">
+        <button
+          id="header-undo-btn"
+          class="icon-btn"
+          type="button"
+          aria-label="元に戻す"
+          title="元に戻す（Undo）"
+          disabled
+        >
+          <span aria-hidden="true">↩️</span>
+          <span id="undo-count-badge" class="badge-mini hidden">0</span>
+        </button>
+
+        <div class="menu-wrapper">
+          <button
+            id="header-menu-btn"
+            class="icon-btn"
+            type="button"
+            aria-label="サブメニューを開く"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="ゴミ箱・冷凍庫・履歴"
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
+          <div id="header-menu-dropdown" class="dropdown-menu hidden" role="menu">
+            <button class="dropdown-item" type="button" role="menuitem" data-subview="trash">
+              <span>🗑️ ゴミ箱（復元用）</span>
+              <span id="menu-trash-count" class="dropdown-count">0</span>
+            </button>
+            <button class="dropdown-item" type="button" role="menuitem" data-subview="frozen">
+              <span>🧊 冷凍庫（一時保留）</span>
+              <span id="menu-frozen-count" class="dropdown-count">0</span>
+            </button>
+            <button class="dropdown-item" type="button" role="menuitem" data-subview="history">
+              <span>🕒 変更履歴ログ</span>
+              <span id="menu-history-count" class="dropdown-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          id="header-settings-btn"
+          class="icon-btn"
+          type="button"
+          aria-label="設定を開く"
+          title="設定"
+        >
+          <span aria-hidden="true">⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 上部エリア：相棒・XPバー・状況4ボタン・提案カード -->
+    <section class="top-panel" aria-label="ステータスと状況提案">
+      <div class="companion-strip">
+        <div class="companion-bubble-row">
+          <span id="companion-avatar" class="companion-avatar" aria-hidden="true">🌱</span>
+          <p id="companion-message" class="companion-message">
+            思いついたことを下にポイっと投げても、タスクを1つだけ選んでもOKだよ。
+          </p>
+        </div>
+        <div class="xp-row">
+          <span id="level-badge" class="level-badge">Lv.1</span>
+          <div class="xp-bar-track" aria-label="経験値バー">
+            <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+          </div>
+          <span id="combo-badge" class="combo-badge hidden">🔥 2 COMBO</span>
+          <span id="today-done-badge" class="today-done-badge">今日 0件</span>
+        </div>
+      </div>
+
+      <!-- 状況1タップボタン4つ -->
+      <div class="situation-grid" role="group" aria-label="今の状況から1つ提案">
+        <button class="situation-btn" type="button" data-situation="home_active">
+          <span class="sit-emoji" aria-hidden="true">🏠</span>
+          <span class="sit-label">家（動ける）</span>
+        </button>
+        <button class="situation-btn" type="button" data-situation="home_tired">
+          <span class="sit-emoji" aria-hidden="true">🛋️</span>
+          <span class="sit-label">家（だるい）</span>
+        </button>
+        <button class="situation-btn" type="button" data-situation="outside">
+          <span class="sit-emoji" aria-hidden="true">🚶</span>
+          <span class="sit-label">外・移動中</span>
+        </button>
+        <button class="situation-btn" type="button" data-situation="pc">
+          <span class="sit-emoji" aria-hidden="true">💻</span>
+          <span class="sit-label">PC前</span>
+        </button>
+      </div>
+
+      <!-- 提案カード（状況ボタン押下で表示） -->
+      <div id="suggestion-card" class="suggestion-card hidden" aria-live="polite">
+        <div class="suggestion-header">
+          <span id="suggestion-badge" class="suggestion-badge">いまの一手</span>
+          <button
+            id="suggestion-close-btn"
+            class="suggestion-close"
+            type="button"
+            aria-label="提案カードを閉じる"
+          >
+            ✕
+          </button>
+        </div>
+        <p id="suggestion-message" class="suggestion-message"></p>
+        <div id="suggestion-task-box" class="suggestion-task-box">
+          <div id="suggestion-task-title" class="suggestion-task-title"></div>
+          <div id="suggestion-micro-step" class="suggestion-micro-step"></div>
+        </div>
+        <div class="suggestion-actions">
+          <button id="suggestion-done-btn" class="btn btn-success btn-sm" type="button">
+            ✅ 完了！
+          </button>
+          <button id="suggestion-next-btn" class="btn btn-secondary btn-sm" type="button">
+            今はこれじゃない（次へ）
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中央エリア：タブバー＋左右フリック対応コンテンツ -->
+    <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="ビュー切替"></nav>
+
+    <main id="tab-viewport" class="tab-viewport" aria-live="polite">
+      <div id="tab-content" class="tab-content"></div>
+    </main>
+
+    <!-- トースト通知（ノンブロッキングUndo通知） -->
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <!-- 下部固定エリア（親指ゾーン）：思考ダンプ入力ボックス -->
+    <footer class="bottom-dock">
+      <div id="ai-waiting-bar" class="ai-waiting-bar hidden" role="status" aria-live="polite">
+        <span class="ai-spinner" aria-hidden="true"></span>
+        <span id="ai-waiting-text" class="ai-waiting-text">相棒AIが整理中…（このまま操作OK）</span>
+        <span class="ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <form id="dump-form" class="dump-form" autocomplete="off">
+        <textarea
+          id="dump-input"
+          class="dump-textarea"
+          rows="1"
+          placeholder="頭の中をそのまま入力（音声入力OK）…"
+          aria-label="思考ダンプ入力"
+        ></textarea>
+        <button
+          id="dump-submit-btn"
+          class="dump-send-btn"
+          type="submit"
+          aria-label="送信"
+          title="送信（Ctrl+Enter でも可）"
+        >
+          送信
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- タスク追加・編集モーダル -->
+  <div id="task-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="task-modal-title" class="modal-title">タスクを追加</h2>
+        <button class="modal-close-btn" type="button" data-close-modal="task-modal" aria-label="閉じる">✕</button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <input type="hidden" id="task-edit-id" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="task-title-input">やること <span class="required-mark">*</span></label>
+          <input
+            id="task-title-input"
+            class="form-input"
+            type="text"
+            placeholder="例：水道代を支払う"
+            required
+            maxlength="120"
+          />
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">ジャンル</span>
+          <div id="task-genre-pills" class="pill-group" role="radiogroup" aria-label="ジャンル"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <span class="form-label">場所</span>
+            <div id="task-place-pills" class="pill-group" role="radiogroup" aria-label="場所"></div>
+          </div>
+          <div class="form-group">
+            <span class="form-label">必要エネルギー</span>
+            <div id="task-energy-pills" class="pill-group" role="radiogroup" aria-label="必要エネルギー"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="task-microstep-input">5分でできる最初の1歩（任意）</label>
+          <input
+            id="task-microstep-input"
+            class="form-input"
+            type="text"
+            placeholder="例：振込用紙をカバンに入れる"
+            maxlength="160"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="task-location-hint-input">場所ヒント（任意・将来のルート用）</label>
+          <input
+            id="task-location-hint-input"
+            class="form-input"
+            type="text"
+            placeholder="例：コンビニ、スーパー、リビング"
+            maxlength="60"
+          />
+        </div>
+
+        <div class="modal-footer">
+          <button id="task-delete-in-modal-btn" class="btn btn-danger-ghost hidden" type="button">
+            🗑️ ゴミ箱へ
+          </button>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" type="button" data-close-modal="task-modal">キャンセル</button>
+            <button id="task-submit-btn" class="btn btn-primary" type="submit">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- サブビューモーダル（ゴミ箱・冷凍庫・変更履歴） -->
+  <div id="subview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subview-modal-title">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h2 id="subview-modal-title" class="modal-title">ゴミ箱</h2>
+        <button class="modal-close-btn" type="button" data-close-modal="subview-modal" aria-label="閉じる">✕</button>
+      </div>
+      <div id="subview-body" class="modal-body subview-body"></div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" class="modal-title">⚙️ 設定</h2>
+        <button class="modal-close-btn" type="button" data-close-modal="settings-modal" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <!-- Gemini APIキー（BYOK） -->
+        <section class="settings-section">
+          <h3 class="settings-section-title">🔑 Gemini API 設定（BYOK）</h3>
+          <p class="settings-help">
+            APIキーはこのブラウザの LocalStorage のみに保存され、外部サーバーやバックアップJSONには一切含まれません。
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="settings-apikey-input">Gemini API キー</label>
+            <div class="input-with-btn">
+              <input
+                id="settings-apikey-input"
+                class="form-input"
+                type="password"
+                placeholder="AIza..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="toggle-apikey-visibility-btn" class="btn btn-secondary btn-sm" type="button">
+                表示
+              </button>
+            </div>
+            <div class="settings-inline-actions">
+              <button id="save-apikey-btn" class="btn btn-primary btn-sm" type="button">キーを保存</button>
+              <button id="clear-apikey-btn" class="btn btn-danger-ghost btn-sm" type="button">キーを削除</button>
+              <span id="apikey-status-badge" class="status-pill">未設定</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="settings-section-header">
+              <label class="form-label" for="settings-model-select">使用モデル</label>
+              <button id="fetch-models-btn" class="btn btn-secondary btn-xs" type="button">
+                🔄 APIから最新一覧を取得
+              </button>
+            </div>
+            <select id="settings-model-select" class="form-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settings-thinking-level-select">
+              思考レベル（thinkingLevel・Gemini 3/4対応）
+            </label>
+            <select id="settings-thinking-level-select" class="form-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settings-custom-model-input">モデルIDを直接指定（新モデル用）</label>
+            <div class="input-with-btn">
+              <input
+                id="settings-custom-model-input"
+                class="form-input"
+                type="text"
+                placeholder="例：gemini-4-neon"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="apply-custom-model-btn" class="btn btn-secondary btn-sm" type="button">
+                適用
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 演出設定 -->
+        <section class="settings-section">
+          <div class="settings-section-header">
+            <h3 class="settings-section-title">🎵 フィードバック設定</h3>
+            <button id="test-effects-btn" class="btn btn-secondary btn-xs" type="button">🔊 テスト再生</button>
+          </div>
+          <label class="toggle-row">
+            <span>効果音（SE）</span>
+            <input id="settings-sound-toggle" type="checkbox" class="toggle-input" />
+          </label>
+          <label class="toggle-row">
+            <span>バイブレーション（対応端末）</span>
+            <input id="settings-vibration-toggle" type="checkbox" class="toggle-input" />
+          </label>
+        </section>
+
+        <!-- AI定型文（System Instruction） -->
+        <section class="settings-section">
+          <div class="settings-section-header">
+            <h3 class="settings-section-title">🤖 AI定型文（System Instruction）</h3>
+            <button id="reset-prompts-btn" class="btn btn-secondary btn-xs" type="button">初期値に戻す</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="settings-prompt-dump">思考ダンプ用（systemPromptDump）</label>
+            <textarea id="settings-prompt-dump" class="form-textarea" rows="5"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="settings-prompt-suggest">状況別提案用（systemPromptSuggest）</label>
+            <textarea id="settings-prompt-suggest" class="form-textarea" rows="5"></textarea>
+          </div>
+          <button id="save-prompts-btn" class="btn btn-primary btn-sm" type="button">定型文を保存</button>
+        </section>
+
+        <!-- バックアップ -->
+        <section class="settings-section" id="settings-backup-section">
+          <h3 class="settings-section-title">💾 データバックアップ（JSON）</h3>
+          <p id="backup-status-text" class="settings-help">最終バックアップ：未実施</p>
+          <p class="settings-help">
+            ※ エクスポートするJSONにはAPIキーは含まれません。インポートしても現在設定中のAPIキーは保持されます。
+          </p>
+          <div class="backup-actions">
+            <button id="export-json-btn" class="btn btn-primary btn-sm" type="button">
+              📤 JSONエクスポート
+            </button>
+            <label class="btn btn-secondary btn-sm file-btn">
+              📥 JSONインポート
+              <input id="import-json-input" type="file" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </section>
+
+        <div class="settings-meta">
+          <span>Schema Version: <strong id="settings-schema-version">v1</strong></span>
+          <span>Storage Key: <code>task_mind_app_data</code></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

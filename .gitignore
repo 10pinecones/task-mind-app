@@ -1,0 +1,15 @@
+# Backup JSON exports (never commit personal data)
+task-mind-backup-*.json
+*.backup.json
+
+# Environment / secrets
+.env
+.env.*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
