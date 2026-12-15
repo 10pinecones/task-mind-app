@@ -324,21 +324,21 @@ body {
   flex-shrink: 0;
 }
 
-/* Situation 4 Buttons */
+/* Energy Suggestion 2 Buttons (compact horizontal pills) */
 .situation-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
 }
 
 .situation-btn {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 7px 4px;
-  min-height: 50px;
+  gap: 6px;
+  padding: 7px 10px;
+  min-height: 38px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
@@ -352,7 +352,7 @@ body {
 }
 
 .situation-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .situation-btn.active {
@@ -362,15 +362,15 @@ body {
 }
 
 .sit-emoji {
-  font-size: 16px;
-  line-height: 1.1;
+  font-size: 15px;
+  line-height: 1;
 }
 
 .sit-label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.2;
-  text-align: center;
+  white-space: nowrap;
 }
 
 /* Suggestion Card */

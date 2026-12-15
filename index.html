@@ -100,23 +100,15 @@
         </div>
       </div>
 
-      <!-- 状況1タップボタン4つ -->
-      <div class="situation-grid" role="group" aria-label="今の状況から1つ提案">
-        <button class="situation-btn" type="button" data-situation="home_active">
-          <span class="sit-emoji" aria-hidden="true">🏠</span>
-          <span class="sit-label">家（動ける）</span>
+      <!-- エネルギー状態1タップ提案ボタン（場所分けを廃止しシンプル化） -->
+      <div class="situation-grid" role="group" aria-label="今の調子から1つ提案">
+        <button class="situation-btn" type="button" data-situation="active">
+          <span class="sit-emoji" aria-hidden="true">⚡</span>
+          <span class="sit-label">動ける（1手提案）</span>
         </button>
-        <button class="situation-btn" type="button" data-situation="home_tired">
+        <button class="situation-btn" type="button" data-situation="tired">
           <span class="sit-emoji" aria-hidden="true">🛋️</span>
-          <span class="sit-label">家（だるい）</span>
-        </button>
-        <button class="situation-btn" type="button" data-situation="outside">
-          <span class="sit-emoji" aria-hidden="true">🚶</span>
-          <span class="sit-label">外・移動中</span>
-        </button>
-        <button class="situation-btn" type="button" data-situation="pc">
-          <span class="sit-emoji" aria-hidden="true">💻</span>
-          <span class="sit-label">PC前</span>
+          <span class="sit-label">だるい（軽めの1手）</span>
         </button>
       </div>
 
@@ -214,15 +206,9 @@
           <div id="task-genre-pills" class="pill-group" role="radiogroup" aria-label="ジャンル"></div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <span class="form-label">場所</span>
-            <div id="task-place-pills" class="pill-group" role="radiogroup" aria-label="場所"></div>
-          </div>
-          <div class="form-group">
-            <span class="form-label">必要エネルギー</span>
-            <div id="task-energy-pills" class="pill-group" role="radiogroup" aria-label="必要エネルギー"></div>
-          </div>
+        <div class="form-group">
+          <span class="form-label">必要エネルギー</span>
+          <div id="task-energy-pills" class="pill-group" role="radiogroup" aria-label="必要エネルギー"></div>
         </div>
 
         <div class="form-group">

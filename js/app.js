@@ -9,33 +9,17 @@ import { calculateCompletionReward, effects } from './effects.js';
 import { analyzeThoughtDump, fetchAvailableModels, suggestTaskForSituation } from './aiService.js';
 
 const SITUATION_META = {
-  home_active: {
-    label: '🏠 家（動ける）',
-    aiLabel: '家（動ける）',
-    places: ['家', 'どこでも'],
+  active: {
+    label: '⚡ 動ける',
+    aiLabel: '動ける（元気・やる気あり）',
     energyPriority: ['高', '中', '低'],
     fallbackMessage: '今の元気を活かして、これだけサクッと進めてみる？',
   },
-  home_tired: {
-    label: '🛋️ 家（だるい）',
-    aiLabel: '家（だるい）',
-    places: ['家', 'どこでも'],
+  tired: {
+    label: '🛋️ だるい',
+    aiLabel: 'だるい・省エネ（エネルギー低のタスク優先）',
     energyPriority: ['低', '中', '高'],
-    fallbackMessage: 'だるいよね。まずは5分だけ、これの最初の一歩だけやってみる？',
-  },
-  outside: {
-    label: '🚶 外・移動中',
-    aiLabel: '外・移動中',
-    places: ['外', 'どこでも'],
-    energyPriority: ['低', '中', '高'],
-    fallbackMessage: '移動中・外出ついでに片づけられそうなのはこれだよ。',
-  },
-  pc: {
-    label: '💻 PC前',
-    aiLabel: 'PC前',
-    places: ['PC', 'どこでも'],
-    energyPriority: ['中', '高', '低'],
-    fallbackMessage: 'PCの前にいる今なら、ここから着手しやすそうだよ。',
+    fallbackMessage: 'だるいよね。まずは5分だけ、軽めの最初の一歩だけやってみる？',
   },
 };
 
@@ -70,19 +54,13 @@ function pickLocalSuggestion(situationKey) {
     .getActiveTasks()
     .filter((t) => !appState.excludedTaskIds.has(t.id));
 
-  const matched = activeTasks
-    .filter((t) => meta.places.includes(t.place))
-    .sort((a, b) => {
-      const placeScoreA = a.place === meta.places[0] ? 0 : 1;
-      const placeScoreB = b.place === meta.places[0] ? 0 : 1;
-      if (placeScoreA !== placeScoreB) return placeScoreA - placeScoreB;
+  const sorted = [...activeTasks].sort((a, b) => {
+    const energyA = meta.energyPriority.indexOf(a.energy);
+    const energyB = meta.energyPriority.indexOf(b.energy);
+    return energyA - energyB;
+  });
 
-      const energyA = meta.energyPriority.indexOf(a.energy);
-      const energyB = meta.energyPriority.indexOf(b.energy);
-      return energyA - energyB;
-    });
-
-  return matched[0] || null;
+  return sorted[0] || null;
 }
 
 function showLocalSituationSuggestion(situationKey, { isFallback = false } = {}) {

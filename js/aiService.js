@@ -52,7 +52,7 @@ export function buildTaskAliasContext(activeTasks = []) {
     aliasToTask.set(alias, task);
     taskIdToAlias.set(task.id, alias);
     const hint = task.locationHint ? ` / 場所ヒント:${task.locationHint}` : '';
-    lines.push(`- ${alias}: ${task.title} (${task.genre} / ${task.place} / エネルギー:${task.energy}${hint})`);
+    lines.push(`- ${alias}: ${task.title} (${task.genre} / エネルギー:${task.energy}${hint})`);
   });
 
   const taskListText = lines.length > 0 ? lines.join('\n') : '（未完了タスクはありません）';
