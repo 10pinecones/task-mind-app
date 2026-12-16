@@ -107,12 +107,14 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: calc(8px + var(--safe-top)) 12px 8px;
-  background: linear-gradient(180deg, #523522 0%, #3f2717 100%);
+  background:
+    linear-gradient(180deg, rgba(64, 38, 22, 0.72) 0%, rgba(44, 24, 12, 0.84) 100%),
+    url("./assets/wood_board.webp") center / 340px repeat;
   border-bottom: 2px solid var(--brass);
   color: #fbf3df;
   flex-shrink: 0;
   z-index: 20;
-  box-shadow: 0 2px 8px rgba(24, 12, 4, 0.25);
+  box-shadow: 0 2px 8px rgba(24, 12, 4, 0.28);
 }
 
 .header-left {
@@ -123,19 +125,12 @@ body {
 }
 
 .app-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(145deg, #e7c26f 0%, #b37a24 100%);
-  border: 1px solid rgba(255, 245, 208, 0.55);
-  color: #3a220b;
-  font-size: 15px;
-  font-weight: 800;
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background: url("./assets/wax_seal.webp") center / contain no-repeat;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(18, 8, 2, 0.4);
+  filter: drop-shadow(0 2px 3px rgba(18, 6, 2, 0.55));
 }
 
 .app-title {
@@ -264,7 +259,9 @@ body {
 
 .top-panel {
   padding: 9px 12px 9px;
-  background: linear-gradient(180deg, #f6eedb 0%, #ede0c4 100%);
+  background:
+    linear-gradient(180deg, rgba(246, 238, 219, 0.6) 0%, rgba(235, 220, 188, 0.72) 100%),
+    url("./assets/journal_paper.webp") center / 420px repeat;
   border-bottom: 1px solid var(--border-strong);
   flex-shrink: 0;
   display: flex;
@@ -390,17 +387,32 @@ body {
   white-space: nowrap;
 }
 
-/* Suggestion Card (ギルドの特選依頼カード風) */
+/* Suggestion Card (ギルドの封蝋付き特選依頼カード風) */
 .suggestion-card {
+  position: relative;
   border: 1.5px solid #c59b4e;
-  background: linear-gradient(180deg, #fcf6e4 0%, #f3e6c7 100%);
+  background:
+    linear-gradient(180deg, rgba(252, 246, 228, 0.78) 0%, rgba(242, 229, 196, 0.85) 100%),
+    url("./assets/journal_paper.webp") center / 360px repeat;
   border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: inset 0 0 12px rgba(138, 94, 34, 0.12), var(--shadow-sm);
+  box-shadow: inset 0 0 12px rgba(138, 94, 34, 0.14), var(--shadow-sm);
   animation: fadeSlideDown 0.18s ease-out;
+}
+
+.suggestion-card::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 36px;
+  width: 26px;
+  height: 26px;
+  background: url("./assets/wax_seal.webp") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(32, 12, 4, 0.4));
+  pointer-events: none;
 }
 
 .suggestion-header {
@@ -478,7 +490,9 @@ body {
   align-items: center;
   gap: 5px;
   padding: 7px 10px;
-  background: linear-gradient(180deg, #4b311e 0%, #3d2616 100%);
+  background:
+    linear-gradient(180deg, rgba(60, 36, 20, 0.78) 0%, rgba(42, 24, 12, 0.88) 100%),
+    url("./assets/wood_board.webp") center / 340px repeat;
   border-bottom: 2px solid #8c6639;
   overflow-x: auto;
   scrollbar-width: none;
@@ -540,6 +554,9 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   padding: 12px 12px 24px;
+  background:
+    linear-gradient(180deg, rgba(244, 235, 214, 0.45) 0%, rgba(239, 228, 202, 0.55) 100%),
+    url("./assets/journal_paper.webp") center / 420px repeat;
 }
 
 .tab-content {
@@ -580,27 +597,16 @@ body {
    ========================================================================== */
 
 .tab-viewport.is-guild-board {
-  background-color: #5b3e28;
+  background-color: #4f3420;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 178, 0.12) 0%, transparent 65%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(36, 20, 9, 0.16) 0px,
-      rgba(36, 20, 9, 0.16) 2px,
-      transparent 2px,
-      transparent 96px
-    ),
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 226, 184, 0.03) 0px,
-      rgba(255, 226, 184, 0.03) 1px,
-      rgba(28, 15, 6, 0.04) 2px,
-      transparent 5px
-    ),
-    linear-gradient(180deg, #543722 0%, #65452c 45%, #4c311d 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 172, 0.14) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(36, 18, 6, 0.22) 0%, rgba(28, 14, 4, 0.1) 50%, rgba(24, 10, 2, 0.3) 100%),
+    url("./assets/wood_board.webp");
+  background-size: auto, auto, 420px 420px;
+  background-repeat: no-repeat, no-repeat, repeat;
   box-shadow:
-    inset 0 8px 18px rgba(24, 12, 4, 0.42),
-    inset 0 -8px 16px rgba(24, 12, 4, 0.34);
+    inset 0 10px 22px rgba(20, 9, 2, 0.48),
+    inset 0 -10px 18px rgba(20, 9, 2, 0.38);
 }
 
 .tab-viewport.is-guild-board .pane-title {
@@ -625,18 +631,17 @@ body {
 }
 
 .tab-viewport.is-guild-board .empty-state {
-  background:
-    radial-gradient(ellipse at 50% 40%, #fbf4de 0%, #eadab4 78%, #d7bf8e 100%);
-  border: 1px solid #b59763;
+  background: transparent url("./assets/parchment_1.webp") no-repeat center / 100% 100%;
+  border: none;
+  border-radius: 0;
+  padding: 40px 26px;
   color: #5b4328;
-  box-shadow:
-    inset 0 0 24px rgba(124, 82, 32, 0.25),
-    0 5px 14px rgba(24, 12, 4, 0.36);
+  filter: drop-shadow(0 6px 12px rgba(18, 8, 2, 0.48));
 }
 
 .tab-viewport.is-guild-board .empty-title {
   color: #3a2512;
-  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  font-weight: 800;
 }
 
 .tab-viewport.is-guild-board .empty-desc {
@@ -646,8 +651,8 @@ body {
 .task-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 8px 2px 6px;
+  gap: 20px;
+  padding: 10px 2px 8px;
   isolation: isolate;
 }
 
@@ -664,48 +669,64 @@ body {
 }
 
 /* ==========================================================================
-   Expandable Parchment Quest Card (伸縮可能な羊皮紙タスクカード)
-   単一テクスチャ画像 ./assets/parchment.png + 装飾CSSのみのシンプル構成
+   Expandable Parchment Quest Card (伸縮可能な羊皮紙タスクカード・4種ランダム風)
+   透過ちぎれ縁WebP（parchment_1..4.webp）＋真鍮ピン画像（brass_pin.webp）
    ========================================================================== */
 
 .task-card.parchment-card {
   font-family: var(--font-sans);
-  padding: 18px 16px 15px;
-  background: transparent url("./assets/parchment.png") no-repeat center / 100% 100%;
+  padding: 20px 18px 18px;
+  background-color: transparent;
+  background-image: url("./assets/parchment_1.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
   border: none;
   border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 5px 9px rgba(20, 10, 2, 0.48));
+  filter: drop-shadow(0 6px 10px rgba(18, 8, 2, 0.52));
   color: #2e1c0e;
+}
+
+.task-card.parchment-v1 {
+  background-image: url("./assets/parchment_1.webp");
+}
+
+.task-card.parchment-v2 {
+  background-image: url("./assets/parchment_2.webp");
+}
+
+.task-card.parchment-v3 {
+  background-image: url("./assets/parchment_3.webp");
+}
+
+.task-card.parchment-v4 {
+  background-image: url("./assets/parchment_4.webp");
 }
 
 /* 紙の微妙な手張り傾き（開くと真っ直ぐに整う） */
 .task-card.parchment-card:nth-child(odd):not(.is-expanded):not(.is-stamping) {
-  transform: rotate(-0.4deg);
+  transform: rotate(-0.45deg);
 }
 
 .task-card.parchment-card:nth-child(even):not(.is-expanded):not(.is-stamping) {
-  transform: rotate(0.35deg);
+  transform: rotate(0.4deg);
 }
 
 .task-card.parchment-card.is-expanded {
   transform: rotate(0deg);
-  filter: drop-shadow(0 9px 15px rgba(18, 8, 2, 0.56));
+  filter: drop-shadow(0 10px 16px rgba(16, 7, 2, 0.58));
 }
 
 .parchment-pin {
   position: absolute;
-  top: -5px;
+  top: -7px;
   left: 50%;
   transform: translateX(-50%);
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fffbe0 0%, #f0c85f 36%, #b27b22 76%, #69410a 100%);
-  border: 1px solid rgba(92, 56, 8, 0.78);
-  box-shadow:
-    0 3px 5px rgba(22, 11, 2, 0.55),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.85);
+  width: 22px;
+  height: 22px;
+  background: url("./assets/brass_pin.webp") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(18, 8, 2, 0.6));
   pointer-events: none;
   z-index: 4;
 }
@@ -1537,12 +1558,14 @@ body {
    ========================================================================== */
 
 .bottom-dock {
-  background: linear-gradient(180deg, #4b311e 0%, #3b2415 100%);
+  background:
+    linear-gradient(180deg, rgba(60, 36, 20, 0.78) 0%, rgba(40, 22, 11, 0.9) 100%),
+    url("./assets/wood_board.webp") center / 340px repeat;
   border-top: 2px solid var(--brass);
   padding: 8px 10px calc(8px + var(--safe-bottom));
   flex-shrink: 0;
   z-index: 20;
-  box-shadow: 0 -2px 10px rgba(20, 10, 2, 0.28);
+  box-shadow: 0 -2px 10px rgba(20, 10, 2, 0.3);
 }
 
 .dump-form {
@@ -1977,7 +2000,9 @@ body {
   width: 100%;
   max-width: 560px;
   max-height: 88dvh;
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(252, 246, 231, 0.85) 0%, rgba(246, 237, 214, 0.9) 100%),
+    url("./assets/journal_paper.webp") center / 420px repeat;
   border: 1px solid #b89864;
   border-radius: 18px 18px 0 0;
   box-shadow: var(--shadow-sheet);
@@ -1996,7 +2021,9 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 13px 16px 12px;
-  background: linear-gradient(180deg, #523522 0%, #3f2717 100%);
+  background:
+    linear-gradient(180deg, rgba(64, 38, 22, 0.76) 0%, rgba(44, 24, 12, 0.88) 100%),
+    url("./assets/wood_board.webp") center / 340px repeat;
   border-bottom: 2px solid var(--brass);
   color: #fbf3df;
   flex-shrink: 0;

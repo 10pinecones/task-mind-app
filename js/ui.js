@@ -43,6 +43,15 @@ const ACTION_LABELS = {
   update: '編集',
 };
 
+function getParchmentVariant(taskId = '') {
+  let hash = 0;
+  const s = String(taskId);
+  for (let i = 0; i < s.length; i++) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return (hash % 4) + 1;
+}
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replaceAll('&', '&amp;')
@@ -1275,10 +1284,12 @@ export class UIManager {
     const isRecent = this._recentTaskIds.has(task.id) && !isDone;
     const isExpanded = this._expandedTaskIds.has(task.id);
     const energyRank = task.energy === '高' ? 'A' : task.energy === '中' ? 'B' : 'C';
+    const parchmentVariant = getParchmentVariant(task.id);
 
     const cardClasses = [
       'task-card',
       'parchment-card',
+      `parchment-v${parchmentVariant}`,
       isDone ? 'is-done' : '',
       isRecent ? 'is-recent' : '',
       isExpanded ? 'is-expanded' : '',
