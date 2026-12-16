@@ -55,6 +55,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI",
     "Meiryo", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-hand: "Klee One", "UD Digi Kyokasho N-R", "YuKyokasho", "Hiragino Maru Gothic ProN",
+    var(--font-sans);
 }
 
 *,
@@ -460,14 +462,17 @@ body {
 }
 
 .suggestion-task-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--text-primary);
 }
 
 .suggestion-micro-step {
   margin-top: 4px;
-  font-size: 13px;
+  font-family: var(--font-hand);
+  font-size: 13.5px;
   color: var(--accent);
   font-weight: 600;
 }
@@ -640,11 +645,14 @@ body {
 }
 
 .tab-viewport.is-guild-board .empty-title {
+  font-family: var(--font-hand);
   color: #3a2512;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .tab-viewport.is-guild-board .empty-desc {
+  font-family: var(--font-hand);
   color: #674c2d;
 }
 
@@ -674,7 +682,7 @@ body {
    ========================================================================== */
 
 .task-card.parchment-card {
-  font-family: var(--font-sans);
+  font-family: var(--font-hand);
   padding: 20px 18px 18px;
   background-color: transparent;
   background-image: url("./assets/parchment_1.webp");
@@ -775,10 +783,10 @@ body {
   min-width: 0;
   text-align: center;
   color: #2b180a;
-  font-weight: 800;
-  font-size: 15.5px;
-  line-height: 1.38;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  font-size: 16.5px;
+  line-height: 1.42;
+  letter-spacing: 0.04em;
 }
 
 /* 閉じたときだけ見せる控えめなインク要約（開いたら非表示にして重複を防ぐ） */
@@ -789,8 +797,9 @@ body {
   justify-content: center;
   gap: 5px;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: #5f4222;
   max-height: 44px;
   overflow: hidden;
@@ -903,9 +912,10 @@ body {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  padding: 4px 0;
+  padding: 5px 0;
   border-bottom: 1.5px dotted rgba(138, 108, 66, 0.65);
-  font-size: 13.5px;
+  font-size: 14px;
+  letter-spacing: 0.03em;
 }
 
 .parchment-row:last-child {
@@ -913,13 +923,13 @@ body {
 }
 
 .parchment-key {
-  font-weight: 700;
+  font-weight: 600;
   color: #5c3e1c;
   white-space: nowrap;
 }
 
 .parchment-val {
-  font-weight: 700;
+  font-weight: 600;
   color: #2b180a;
 }
 
@@ -944,8 +954,9 @@ body {
 }
 
 .parchment-note-label {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: #7c2432;
   padding-bottom: 4px;
   margin-bottom: 5px;
@@ -954,17 +965,18 @@ body {
 
 .parchment-note-text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.58;
+  line-height: 1.65;
+  letter-spacing: 0.03em;
   color: #2e1c0e;
   word-break: break-word;
 }
 
 .parchment-note-empty {
   color: #7d623d;
-  font-weight: 500;
-  font-size: 12px;
+  font-weight: 400;
+  font-size: 12.5px;
 }
 
 /* 紙に馴染むインク調アクションボタン */
@@ -974,6 +986,7 @@ body {
   justify-content: flex-end;
   gap: 8px;
   padding-top: 2px;
+  font-family: var(--font-sans);
 }
 
 .parchment-action-btn {
