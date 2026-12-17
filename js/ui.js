@@ -5,7 +5,6 @@
 
 import {
   AVAILABLE_MODELS,
-  ENERGIES,
   GENRES,
   THINKING_LEVELS,
   getLocalDateKey,
@@ -25,12 +24,6 @@ const GENRE_EMOJI = {
   '仕事・開発': '💻',
   趣味: '🎨',
   買い物: '🛒',
-};
-
-const ENERGY_EMOJI = {
-  高: '⚡',
-  中: '🔋',
-  低: '🪫',
 };
 
 const ACTION_LABELS = {
@@ -110,7 +103,6 @@ export class UIManager {
 
     // Task modal form selections
     this._selectedGenre = GENRES[0];
-    this._selectedEnergy = '中';
 
     this.el = {};
   }
@@ -223,7 +215,6 @@ export class UIManager {
       taskEditId: $('task-edit-id'),
       taskTitleInput: $('task-title-input'),
       taskGenrePills: $('task-genre-pills'),
-      taskEnergyPills: $('task-energy-pills'),
       taskMicrostepInput: $('task-microstep-input'),
       taskLocationHintInput: $('task-location-hint-input'),
       taskDeleteInModalBtn: $('task-delete-in-modal-btn'),
@@ -310,15 +301,6 @@ export class UIManager {
     this._renderPillGroup(this.el.taskGenrePills, GENRES, this._selectedGenre, (val) => {
       this._selectedGenre = val;
     });
-    this._renderPillGroup(
-      this.el.taskEnergyPills,
-      ENERGIES,
-      this._selectedEnergy,
-      (val) => {
-        this._selectedEnergy = val;
-      },
-      (v) => `${ENERGY_EMOJI[v] || ''} ${v}`
-    );
   }
 
   _renderPillGroup(container, options, selectedValue, onSelect, labelFn = (v) => v) {
@@ -557,7 +539,6 @@ export class UIManager {
         id: this.el.taskEditId.value || null,
         title,
         genre: this._selectedGenre,
-        energy: this._selectedEnergy,
         microStep: this.el.taskMicrostepInput.value.trim(),
         locationHint: this.el.taskLocationHintInput.value.trim(),
       };
@@ -1316,7 +1297,6 @@ export class UIManager {
     const isStampLeaving = Boolean(stampEntry?.fading);
     const isRecent = this._recentTaskIds.has(task.id) && !isDone;
     const isExpanded = this._expandedTaskIds.has(task.id);
-    const energyRank = task.energy === '高' ? 'A' : task.energy === '中' ? 'B' : 'C';
     const parchmentVariant = getParchmentVariant(task.id);
 
     const cardClasses = [
@@ -1336,11 +1316,6 @@ export class UIManager {
     const stampHTML = isDone
       ? `<div class="task-clear-stamp ${isFreshSlam ? 'is-slamming' : 'is-settled'}" aria-hidden="true">${CLEAR_STAMP_SVG}</div>`
       : '';
-
-    const compactMetaItems = [
-      `エネルギー：${task.energy}`,
-      task.microStep ? '1歩あり' : '',
-    ].filter(Boolean);
 
     return `
       <article class="${cardClasses}" data-task-id="${escapeHtml(task.id)}">
@@ -1366,9 +1341,6 @@ export class UIManager {
               </p>
               <span class="parchment-flourish is-right" aria-hidden="true"></span>
             </div>
-            <div class="parchment-compact-meta">
-              ${compactMetaItems.map((txt) => `<span>${escapeHtml(txt)}</span>`).join('<span class="parchment-sep">／</span>')}
-            </div>
           </div>
 
           <button
@@ -1386,27 +1358,18 @@ export class UIManager {
         <div class="parchment-collapse">
           <div class="parchment-collapse-inner">
             <div class="parchment-detail-body">
-              <div class="parchment-frame">
-                <span class="parchment-watermark" aria-hidden="true">${energyRank}</span>
-                <div class="parchment-row">
-                  <span class="parchment-key">ジャンル：</span>
-                  <span class="parchment-val">${escapeHtml(task.genre)}</span>
-                </div>
-                <div class="parchment-row">
-                  <span class="parchment-key">エネルギー：</span>
-                  <span class="parchment-val energy-text-${escapeHtml(task.energy)}">${escapeHtml(task.energy)}</span>
-                </div>
-                ${
-                  task.locationHint
-                    ? `
+              ${
+                task.locationHint
+                  ? `
+                    <div class="parchment-frame">
                       <div class="parchment-row">
                         <span class="parchment-key">場所ヒント：</span>
                         <span class="parchment-val">${escapeHtml(task.locationHint)}</span>
                       </div>
-                    `
-                    : ''
-                }
-              </div>
+                    </div>
+                  `
+                  : ''
+              }
 
               <div class="parchment-note-box">
                 <div class="parchment-note-label">✦ 5分でできる最初の1歩</div>
@@ -1516,7 +1479,6 @@ export class UIManager {
       this.el.taskEditId.value = task.id;
       this.el.taskTitleInput.value = task.title;
       this._selectedGenre = task.genre;
-      this._selectedEnergy = task.energy;
       this.el.taskMicrostepInput.value = task.microStep || '';
       this.el.taskLocationHintInput.value = task.locationHint || '';
       this.el.taskDeleteInModalBtn.classList.remove('hidden');
@@ -1526,7 +1488,6 @@ export class UIManager {
       this.el.taskEditId.value = '';
       this.el.taskTitleInput.value = '';
       this._selectedGenre = GENRES.includes(defaultGenre) ? defaultGenre : GENRES[0];
-      this._selectedEnergy = '中';
       this.el.taskMicrostepInput.value = '';
       this.el.taskLocationHintInput.value = '';
       this.el.taskDeleteInModalBtn.classList.add('hidden');
@@ -1618,7 +1579,7 @@ export class UIManager {
               <div class="subview-item">
                 <div class="subview-item-info">
                   <div class="subview-item-title">${escapeHtml(t.title)}</div>
-                  <div class="subview-item-meta">${escapeHtml(t.genre)} ・ エネルギー:${escapeHtml(t.energy)}</div>
+                  <div class="subview-item-meta">${escapeHtml(t.genre)}</div>
                 </div>
                 <div class="subview-item-actions">
                   <button
