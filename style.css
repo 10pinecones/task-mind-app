@@ -677,15 +677,16 @@ body {
 }
 
 /* ==========================================================================
-   Expandable Parchment Quest Card (伸縮可能な羊皮紙タスクカード・4種ランダム風)
-   透過ちぎれ縁WebP（parchment_1..4.webp）＋真鍮ピン画像（brass_pin.webp）
+   Expandable Parchment Quest Card (伸縮可能な羊皮紙タスクカード・4種)
+   たたんだ状態：横長専用（parchment_strip_1..4.webp）で歪みゼロ
+   広げた状態：縦広用（parchment_1..4.webp）へ自動切替で歪みゼロ
    ========================================================================== */
 
 .task-card.parchment-card {
   font-family: var(--font-hand);
-  padding: 20px 18px 18px;
+  padding: 18px 20px 16px;
   background-color: transparent;
-  background-image: url("./assets/parchment_1.webp");
+  background-image: url("./assets/parchment_strip_1.webp");
   background-repeat: no-repeat;
   background-position: center;
   background-size: 100% 100%;
@@ -697,18 +698,34 @@ body {
 }
 
 .task-card.parchment-v1 {
-  background-image: url("./assets/parchment_1.webp");
+  background-image: url("./assets/parchment_strip_1.webp");
 }
 
 .task-card.parchment-v2 {
-  background-image: url("./assets/parchment_2.webp");
+  background-image: url("./assets/parchment_strip_2.webp");
 }
 
 .task-card.parchment-v3 {
-  background-image: url("./assets/parchment_3.webp");
+  background-image: url("./assets/parchment_strip_3.webp");
 }
 
 .task-card.parchment-v4 {
+  background-image: url("./assets/parchment_strip_4.webp");
+}
+
+.task-card.parchment-v1.is-expanded {
+  background-image: url("./assets/parchment_1.webp");
+}
+
+.task-card.parchment-v2.is-expanded {
+  background-image: url("./assets/parchment_2.webp");
+}
+
+.task-card.parchment-v3.is-expanded {
+  background-image: url("./assets/parchment_3.webp");
+}
+
+.task-card.parchment-v4.is-expanded {
   background-image: url("./assets/parchment_4.webp");
 }
 
