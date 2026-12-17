@@ -296,6 +296,32 @@ function initApp() {
       }
     },
 
+    onQuickAddTask({ title, genre, fromLogsTab = false }) {
+      const created = storage.addTask(
+        {
+          title,
+          genre,
+          energy: '中',
+          microStep: '',
+        },
+        'user'
+      );
+      effects.playSoftPop({ soundEnabled: storage.getState().settings.soundEnabled });
+      ui.setCompanionMessage(`「${created.title}」を「${created.genre}」に追加したよ！`, '✨');
+
+      if (fromLogsTab) {
+        ui.markRecentlyAddedTasks([created]);
+        ui.showToast(`「${created.genre}」に追加：${created.title}`, {
+          undoable: true,
+          duration: 5000,
+          actionLabel: '見に行く →',
+          onAction: () => ui.jumpToTask(created.id, created.genre),
+        });
+      } else {
+        ui.showToast(`「${created.genre}」に追加：${created.title}`, { undoable: true });
+      }
+    },
+
     onDumpSubmit(text) {
       // 実装の鉄則1：AI通信を待たずにまず生メモ（pending）として即座にLocalStorageへ保存
       const log = storage.addLog({

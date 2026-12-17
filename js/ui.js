@@ -106,6 +106,7 @@ export class UIManager {
     this._stampingTasks = new Map(); // taskId -> { startedAt, fading, fadeTimer, endTimer }
     this._expandedTaskIds = new Set();
     this._openCompletedGenres = new Set();
+    this._lastGenre = GENRES[0];
 
     // Task modal form selections
     this._selectedGenre = GENRES[0];
@@ -133,7 +134,15 @@ export class UIManager {
 
       if (typeof parsed.activeTabId === 'string') {
         const idx = TABS.findIndex((t) => t.id === parsed.activeTabId);
-        if (idx !== -1) this.activeTabIndex = idx;
+        if (idx !== -1) {
+          this.activeTabIndex = idx;
+          if (TABS[idx].type === 'genre') {
+            this._lastGenre = TABS[idx].genre;
+          }
+        }
+      }
+      if (typeof parsed.lastGenre === 'string' && GENRES.includes(parsed.lastGenre)) {
+        this._lastGenre = parsed.lastGenre;
       }
       if (Array.isArray(parsed.expandedTaskIds)) {
         this._expandedTaskIds = new Set(
@@ -155,6 +164,7 @@ export class UIManager {
       const activeTab = TABS[this.activeTabIndex] || TABS[0];
       const payload = {
         activeTabId: activeTab.id,
+        lastGenre: this._lastGenre,
         expandedTaskIds: Array.from(this._expandedTaskIds).slice(-50),
         openCompletedGenres: Array.from(this._openCompletedGenres),
       };
@@ -513,10 +523,11 @@ export class UIManager {
       }
     });
 
-    // Bottom Dump Form (auto-expand textarea + submit)
+    // Bottom Quick Task Add Form (auto-expand textarea + instant Enter add)
     this.el.dumpInput.addEventListener('input', () => this._autoResizeTextarea());
     this.el.dumpInput.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && (!e.shiftKey || e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         this.el.dumpForm.requestSubmit();
       }
@@ -528,7 +539,12 @@ export class UIManager {
       if (!text) return;
       this.el.dumpInput.value = '';
       this._autoResizeTextarea();
-      this.handlers.onDumpSubmit?.(text);
+      const activeTab = TABS[this.activeTabIndex] || TABS[0];
+      this.handlers.onQuickAddTask?.({
+        title: text,
+        genre: this.getTargetGenreForQuickAdd(),
+        fromLogsTab: activeTab.type === 'logs',
+      });
     });
 
     // Task Add/Edit Form
@@ -735,6 +751,20 @@ export class UIManager {
   // タブ切替＆単方向フル再描画
   // =========================================================
 
+  getTargetGenreForQuickAdd() {
+    const activeTab = TABS[this.activeTabIndex];
+    if (activeTab?.type === 'genre') {
+      return activeTab.genre;
+    }
+    return this._lastGenre || GENRES[0];
+  }
+
+  _updateBottomInputPrompt() {
+    if (!this.el.dumpInput) return;
+    const genre = this.getTargetGenreForQuickAdd();
+    this.el.dumpInput.placeholder = `「${genre}」にタスクを追加…`;
+  }
+
   switchTab(index, direction = null) {
     if (index < 0 || index >= TABS.length) return;
     const prev = this.activeTabIndex;
@@ -742,10 +772,12 @@ export class UIManager {
 
     const nextTab = TABS[index];
     if (nextTab?.type === 'genre') {
+      this._lastGenre = nextTab.genre;
       this._unreadByGenre.delete(nextTab.genre);
     }
 
     this._saveUIState();
+    this._updateBottomInputPrompt();
 
     if (!direction && prev !== index) {
       direction = index > prev ? 'left' : 'right';
@@ -858,6 +890,7 @@ export class UIManager {
     this._renderHeader(state, undoCount, needsBackup);
     this._renderStatsBar(state);
     this._renderWaitingBar();
+    this._updateBottomInputPrompt();
     this._renderTabBar(state);
     this._renderActiveTabContent(state, null);
 
@@ -1232,7 +1265,7 @@ export class UIManager {
           data-action="open-add-task"
           data-genre="${escapeHtml(genre)}"
         >
-          ＋ 追加
+          ＋ 詳細追加
         </button>
       </div>
     `;

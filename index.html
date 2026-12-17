@@ -157,7 +157,7 @@
     <!-- トースト通知（ノンブロッキングUndo通知） -->
     <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
-    <!-- 下部固定エリア（親指ゾーン）：思考ダンプ入力ボックス -->
+    <!-- 下部固定エリア（親指ゾーン）：タスク即追加ボックス -->
     <footer class="bottom-dock">
       <div id="ai-waiting-bar" class="ai-waiting-bar hidden" role="status" aria-live="polite">
         <span class="ai-spinner" aria-hidden="true"></span>
@@ -169,17 +169,17 @@
           id="dump-input"
           class="dump-textarea"
           rows="1"
-          placeholder="頭の中をそのまま入力（音声入力OK）…"
-          aria-label="思考ダンプ入力"
+          placeholder="「生活」にタスクを追加…"
+          aria-label="タスクを追加"
         ></textarea>
         <button
           id="dump-submit-btn"
           class="dump-send-btn"
           type="submit"
-          aria-label="送信"
-          title="送信（Ctrl+Enter でも可）"
+          aria-label="タスクを追加"
+          title="追加（Enter でも可）"
         >
-          送信
+          追加
         </button>
       </form>
     </footer>
