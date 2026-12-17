@@ -441,6 +441,43 @@ function initApp() {
       ui.showToast(`「${task.title}」を復元しました`, { undoable: true });
     },
 
+    onAddSubtask({ taskId, title }) {
+      const res = storage.addSubtask(taskId, title, 'user');
+      if (!res) return;
+      effects.playSoftPop({ soundEnabled: storage.getState().settings.soundEnabled });
+      ui.setCompanionMessage(`小さく分けてえらい！「${res.subtask.title}」を追加したよ。`, '✦');
+    },
+
+    onToggleSubtask({ taskId, subtaskId, clientX, clientY }) {
+      const res = storage.toggleSubtask(taskId, subtaskId, 'user');
+      if (!res) return;
+      const settings = storage.getState().settings;
+
+      if (res.done) {
+        effects.spawnParticles({ x: clientX, y: clientY, comboCount: 1 });
+        effects.playSoftPop({ soundEnabled: settings.soundEnabled });
+        effects.vibrate(15, { vibrationEnabled: settings.vibrationEnabled });
+
+        if (res.doneCount === res.totalCount) {
+          ui.setCompanionMessage(
+            `子タスク全クリ（${res.doneCount}/${res.totalCount}）！あとは親タスクに CLEAR! を押そう🎉`,
+            '🎉'
+          );
+        } else {
+          ui.setCompanionMessage(
+            `一歩前進！「${res.subtask.title}」完了（${res.doneCount}/${res.totalCount}）`,
+            '✨'
+          );
+        }
+      }
+    },
+
+    onDeleteSubtask({ taskId, subtaskId }) {
+      const res = storage.deleteSubtask(taskId, subtaskId, 'user');
+      if (!res) return;
+      ui.showToast(`子タスク「${res.subtask.title}」を削除しました`, { undoable: true });
+    },
+
     onSituationSelect(situationKey) {
       if (appState.activeSituationKey !== situationKey) {
         appState.activeSituationKey = situationKey;

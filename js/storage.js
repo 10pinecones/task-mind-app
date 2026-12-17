@@ -151,12 +151,28 @@ export function createDefaultState() {
   };
 }
 
+function normalizeSubtask(raw) {
+  const now = getLocalISOString();
+  return {
+    id: typeof raw?.id === 'string' && raw.id.trim() ? raw.id : generateId('sub'),
+    title: String(raw?.title ?? '').trim() || '無題の子タスク',
+    done: Boolean(raw?.done),
+    createdAt: typeof raw?.createdAt === 'string' ? raw.createdAt : now,
+    completedAt: typeof raw?.completedAt === 'string' ? raw.completedAt : null,
+  };
+}
+
 function normalizeTask(raw) {
   const now = getLocalISOString();
   const genre = GENRES.includes(raw?.genre) ? raw.genre : GENRES[0];
   const place = PLACES.includes(raw?.place) ? raw.place : 'どこでも';
   const energy = ENERGIES.includes(raw?.energy) ? raw.energy : '中';
   const status = TASK_STATUSES.includes(raw?.status) ? raw.status : 'todo';
+  const subtasks = Array.isArray(raw?.subtasks)
+    ? raw.subtasks
+        .filter((s) => s && typeof s === 'object' && String(s.title ?? '').trim())
+        .map(normalizeSubtask)
+    : [];
 
   return {
     id: typeof raw?.id === 'string' && raw.id.trim() ? raw.id : generateId('task'),
@@ -166,6 +182,7 @@ function normalizeTask(raw) {
     locationHint: typeof raw?.locationHint === 'string' ? raw.locationHint.trim() : '',
     energy,
     microStep: typeof raw?.microStep === 'string' ? raw.microStep.trim() : '',
+    subtasks,
     status,
     createdAt: typeof raw?.createdAt === 'string' ? raw.createdAt : now,
     lastTouchedAt: typeof raw?.lastTouchedAt === 'string' ? raw.lastTouchedAt : now,
@@ -684,6 +701,131 @@ class StorageManager {
     this._persist();
     this._notify({ type: 'restore_task', task: updated });
     return updated;
+  }
+
+  // =========================================================
+  // 子タスク操作（タスク内のチェックリスト・丸ごとUndo対応）
+  // =========================================================
+
+  addSubtask(taskId, title, actor = 'user') {
+    const cleanTitle = String(title ?? '').trim();
+    if (!cleanTitle) return null;
+
+    const idx = this._state.tasks.findIndex((t) => t.id === taskId);
+    if (idx === -1) return null;
+
+    const current = this._state.tasks[idx];
+    this._pushUndoSnapshot(`子タスク「${cleanTitle}」を追加`);
+
+    const now = getLocalISOString();
+    const subtask = normalizeSubtask({
+      id: generateId('sub'),
+      title: cleanTitle,
+      done: false,
+      createdAt: now,
+      completedAt: null,
+    });
+
+    const nextSubtasks = [...(current.subtasks || []), subtask];
+    const updated = {
+      ...current,
+      subtasks: nextSubtasks,
+      lastTouchedAt: now,
+    };
+    this._state.tasks[idx] = updated;
+
+    this._appendHistory({
+      actor,
+      action: 'split',
+      targetId: updated.id,
+      detail: `子タスク追加（${updated.title}）：${subtask.title}`,
+    });
+
+    this._persist();
+    this._notify({ type: 'add_subtask', task: updated, subtask });
+    return { task: updated, subtask };
+  }
+
+  toggleSubtask(taskId, subtaskId, actor = 'user') {
+    const idx = this._state.tasks.findIndex((t) => t.id === taskId);
+    if (idx === -1) return null;
+
+    const current = this._state.tasks[idx];
+    const subIdx = (current.subtasks || []).findIndex((s) => s.id === subtaskId);
+    if (subIdx === -1) return null;
+
+    const targetSub = current.subtasks[subIdx];
+    const willDone = !targetSub.done;
+    this._pushUndoSnapshot(
+      willDone ? `子タスク「${targetSub.title}」を完了` : `子タスク「${targetSub.title}」を未完了に戻す`
+    );
+
+    const now = getLocalISOString();
+    const updatedSub = {
+      ...targetSub,
+      done: willDone,
+      completedAt: willDone ? now : null,
+    };
+
+    const nextSubtasks = current.subtasks.map((s, i) => (i === subIdx ? updatedSub : s));
+    const updated = {
+      ...current,
+      subtasks: nextSubtasks,
+      lastTouchedAt: now,
+    };
+    this._state.tasks[idx] = updated;
+
+    this._appendHistory({
+      actor,
+      action: willDone ? 'complete' : 'restore',
+      targetId: updated.id,
+      detail: willDone
+        ? `子タスク完了（${updated.title}）：${updatedSub.title}`
+        : `子タスク戻し（${updated.title}）：${updatedSub.title}`,
+    });
+
+    this._persist();
+    this._notify({ type: 'toggle_subtask', task: updated, subtask: updatedSub });
+
+    const doneCount = nextSubtasks.filter((s) => s.done).length;
+    return {
+      task: updated,
+      subtask: updatedSub,
+      done: willDone,
+      doneCount,
+      totalCount: nextSubtasks.length,
+    };
+  }
+
+  deleteSubtask(taskId, subtaskId, actor = 'user') {
+    const idx = this._state.tasks.findIndex((t) => t.id === taskId);
+    if (idx === -1) return null;
+
+    const current = this._state.tasks[idx];
+    const targetSub = (current.subtasks || []).find((s) => s.id === subtaskId);
+    if (!targetSub) return null;
+
+    this._pushUndoSnapshot(`子タスク「${targetSub.title}」を削除`);
+
+    const now = getLocalISOString();
+    const nextSubtasks = current.subtasks.filter((s) => s.id !== subtaskId);
+    const updated = {
+      ...current,
+      subtasks: nextSubtasks,
+      lastTouchedAt: now,
+    };
+    this._state.tasks[idx] = updated;
+
+    this._appendHistory({
+      actor,
+      action: 'delete',
+      targetId: updated.id,
+      detail: `子タスク削除（${updated.title}）：${targetSub.title}`,
+    });
+
+    this._persist();
+    this._notify({ type: 'delete_subtask', task: updated, subtask: targetSub });
+    return { task: updated, subtask: targetSub };
   }
 
   // =========================================================

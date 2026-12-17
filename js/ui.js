@@ -456,6 +456,33 @@ export class UIManager {
         return;
       }
 
+      const subToggleBtn = e.target.closest('[data-action="toggle-subtask"]');
+      if (subToggleBtn) {
+        const rect = subToggleBtn.getBoundingClientRect();
+        this.handlers.onToggleSubtask?.({
+          taskId: subToggleBtn.dataset.taskId,
+          subtaskId: subToggleBtn.dataset.subtaskId,
+          clientX: e.clientX || rect.left + rect.width / 2,
+          clientY: e.clientY || rect.top + rect.height / 2,
+        });
+        return;
+      }
+
+      const subDeleteBtn = e.target.closest('[data-action="delete-subtask"]');
+      if (subDeleteBtn) {
+        this.handlers.onDeleteSubtask?.({
+          taskId: subDeleteBtn.dataset.taskId,
+          subtaskId: subDeleteBtn.dataset.subtaskId,
+        });
+        return;
+      }
+
+      const subAddBtn = e.target.closest('[data-action="add-subtask"]');
+      if (subAddBtn) {
+        this._submitInlineSubtask(subAddBtn.dataset.taskId);
+        return;
+      }
+
       const toggleExpandTrigger = e.target.closest('[data-action="toggle-parchment"]');
       if (toggleExpandTrigger) {
         const card = toggleExpandTrigger.closest('.task-card');
@@ -470,6 +497,17 @@ export class UIManager {
         if (inHead) {
           this.toggleTaskExpand(clickedCard.dataset.taskId, clickedCard);
         }
+      }
+    });
+
+    // 子タスク入力欄での Enter キー即追加（日本語変換中は無視）
+    this.el.tabContent.addEventListener('keydown', (e) => {
+      const input = e.target.closest('.subtask-add-input');
+      if (!input) return;
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this._submitInlineSubtask(input.dataset.taskId, { keepFocus: true });
       }
     });
 
@@ -831,6 +869,29 @@ export class UIManager {
       void card.offsetWidth;
       card.classList.add('is-jump-flash');
     });
+  }
+
+  _submitInlineSubtask(taskId, { keepFocus = false } = {}) {
+    if (!taskId) return;
+    const input = this.el.tabContent.querySelector(
+      `.subtask-add-input[data-task-id="${CSS.escape(taskId)}"]`
+    );
+    if (!input) return;
+    const title = input.value.trim();
+    if (!title) {
+      input.focus();
+      return;
+    }
+    input.value = '';
+    this.handlers.onAddSubtask?.({ taskId, title });
+    if (keepFocus) {
+      requestAnimationFrame(() => {
+        const nextInput = this.el.tabContent.querySelector(
+          `.subtask-add-input[data-task-id="${CSS.escape(taskId)}"]`
+        );
+        nextInput?.focus();
+      });
+    }
   }
 
   /**
@@ -1298,6 +1359,10 @@ export class UIManager {
     const isRecent = this._recentTaskIds.has(task.id) && !isDone;
     const isExpanded = this._expandedTaskIds.has(task.id);
     const parchmentVariant = getParchmentVariant(task.id);
+    const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const subTotal = subtasks.length;
+    const subDone = subtasks.filter((s) => s.done).length;
+    const subAllDone = subTotal > 0 && subDone === subTotal;
 
     const cardClasses = [
       'task-card',
@@ -1316,6 +1381,42 @@ export class UIManager {
     const stampHTML = isDone
       ? `<div class="task-clear-stamp ${isFreshSlam ? 'is-slamming' : 'is-settled'}" aria-hidden="true">${CLEAR_STAMP_SVG}</div>`
       : '';
+
+    const progressBadgeHTML =
+      subTotal > 0
+        ? ` <span class="parchment-sub-progress ${subAllDone ? 'is-complete' : ''}">[${subDone}/${subTotal}]</span>`
+        : '';
+
+    const subtasksListHTML = subtasks
+      .map(
+        (sub) => `
+          <div class="subtask-row ${sub.done ? 'is-done' : ''}">
+            <button
+              type="button"
+              class="subtask-check-btn"
+              data-action="toggle-subtask"
+              data-task-id="${escapeHtml(task.id)}"
+              data-subtask-id="${escapeHtml(sub.id)}"
+              aria-label="${sub.done ? '子タスクを未完了に戻す' : '子タスクを完了にする'}"
+            >
+              <span class="subtask-check-box" aria-hidden="true">${sub.done ? '✓' : ''}</span>
+            </button>
+            <span class="subtask-title">${escapeHtml(sub.title)}</span>
+            <button
+              type="button"
+              class="subtask-delete-btn"
+              data-action="delete-subtask"
+              data-task-id="${escapeHtml(task.id)}"
+              data-subtask-id="${escapeHtml(sub.id)}"
+              aria-label="子タスクを削除"
+              title="削除"
+            >
+              ✕
+            </button>
+          </div>
+        `
+      )
+      .join('');
 
     return `
       <article class="${cardClasses}" data-task-id="${escapeHtml(task.id)}">
@@ -1337,7 +1438,7 @@ export class UIManager {
             <div class="parchment-banner">
               <span class="parchment-flourish is-left" aria-hidden="true"></span>
               <p class="task-title">
-                ${isRecent ? '<span class="new-badge">NEW</span> ' : ''}${escapeHtml(task.title)}
+                ${isRecent ? '<span class="new-badge">NEW</span> ' : ''}${escapeHtml(task.title)}${progressBadgeHTML}
               </p>
               <span class="parchment-flourish is-right" aria-hidden="true"></span>
             </div>
@@ -1349,7 +1450,7 @@ export class UIManager {
             data-action="toggle-parchment"
             aria-expanded="${isExpanded ? 'true' : 'false'}"
             aria-label="${isExpanded ? '羊皮紙をたたむ' : '羊皮紙を広げる'}"
-            title="詳細を開閉"
+            title="詳細・子タスクを開閉"
           >
             <span class="parchment-chevron" aria-hidden="true">▾</span>
           </button>
@@ -1358,6 +1459,47 @@ export class UIManager {
         <div class="parchment-collapse">
           <div class="parchment-collapse-inner">
             <div class="parchment-detail-body">
+              <div class="parchment-subtasks-box">
+                <div class="parchment-note-label">
+                  ✦ 子タスク${subTotal > 0 ? `（${subDone} / ${subTotal}）` : ''}
+                </div>
+                ${
+                  subTotal > 0
+                    ? `<div class="subtask-list">${subtasksListHTML}</div>`
+                    : ''
+                }
+                <div class="subtask-add-row">
+                  <input
+                    type="text"
+                    class="subtask-add-input"
+                    data-task-id="${escapeHtml(task.id)}"
+                    placeholder="子タスクを追加…"
+                    maxlength="120"
+                    aria-label="子タスクを追加"
+                  />
+                  <button
+                    type="button"
+                    class="subtask-add-btn"
+                    data-action="add-subtask"
+                    data-task-id="${escapeHtml(task.id)}"
+                    aria-label="子タスクを追加"
+                  >
+                    ＋
+                  </button>
+                </div>
+              </div>
+
+              ${
+                task.microStep
+                  ? `
+                    <div class="parchment-note-box">
+                      <div class="parchment-note-label">✦ 5分でできる最初の1歩</div>
+                      <p class="parchment-note-text">${escapeHtml(task.microStep)}</p>
+                    </div>
+                  `
+                  : ''
+              }
+
               ${
                 task.locationHint
                   ? `
@@ -1370,17 +1512,6 @@ export class UIManager {
                   `
                   : ''
               }
-
-              <div class="parchment-note-box">
-                <div class="parchment-note-label">✦ 5分でできる最初の1歩</div>
-                <p class="parchment-note-text">
-                  ${
-                    task.microStep
-                      ? escapeHtml(task.microStep)
-                      : '<span class="parchment-note-empty">未設定（下の「編集」から最初の1歩を書き込めます）</span>'
-                  }
-                </p>
-              </div>
 
               <div class="parchment-actions">
                 <button
