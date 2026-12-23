@@ -1291,7 +1291,8 @@ body {
 .fx-crumble-shard {
   position: fixed;
   pointer-events: none;
-  box-shadow: 0 0 8px rgba(255, 244, 186, 0.95), 0 0 16px rgba(255, 212, 92, 0.7);
+  background: #ffffff;
+  filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 10px rgba(255, 238, 176, 0.92));
   will-change: transform, opacity;
 }
 
@@ -1299,7 +1300,8 @@ body {
   position: fixed;
   border-radius: 50%;
   pointer-events: none;
-  box-shadow: 0 0 7px #ffffff, 0 0 14px rgba(255, 224, 118, 0.95);
+  background: #ffffff;
+  box-shadow: 0 0 6px #ffffff, 0 0 14px rgba(255, 242, 188, 0.95);
   will-change: transform, opacity;
 }
 

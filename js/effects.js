@@ -353,7 +353,8 @@ class EffectsManager {
     const layer = this._getLayer();
     if (!layer) return;
 
-    const shardColors = ['#ffffff', '#fffbe6', '#fff2b2', '#fde078', '#f5c04a'];
+    // タスク本体と同じ最大明度（純白コア）に統一し、暗い粒が白発光の上に浮く違和感を防ぐ
+    const shardColors = ['#ffffff', '#ffffff', '#fffef7', '#fffdf0'];
     const shardPolygons = [
       'polygon(12% 0%, 100% 18%, 78% 100%, 0% 80%)',
       'polygon(50% 0%, 100% 68%, 18% 100%, 0% 35%)',
