@@ -260,6 +260,31 @@ class EffectsManager {
   }
 
   /**
+   * 聴覚演出：光り輝いて崩れるときの繊細なクリスタル・シマー音
+   */
+  playDissolveShimmer({ soundEnabled = true } = {}) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = this._getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [1046.5, 1318.51, 1567.98, 2093.0, 2637.02];
+      notes.forEach((freq, i) => {
+        this._playTone(ctx, {
+          freq,
+          type: 'sine',
+          startTime: now + i * 0.055,
+          duration: 0.26,
+          peakGain: 0.045,
+        });
+      });
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  /**
    * 思考メモ保存時の控えめなフィードバック音
    */
   playSoftPop({ soundEnabled = true } = {}) {
@@ -313,6 +338,133 @@ class EffectsManager {
       }
     } catch (_) {
       // ignore
+    }
+  }
+
+  /**
+   * 視覚演出：最大明度になったタスクカードの端部から内側へ光のかけらが崩れ散る（3波）
+   */
+  spawnLuminousCrumble(rect, { soundEnabled = true } = {}) {
+    if (typeof document === 'undefined' || !rect || rect.width <= 0 || rect.height <= 0) return;
+
+    this.playDissolveShimmer({ soundEnabled });
+    if (this._prefersReducedMotion()) return;
+
+    const layer = this._getLayer();
+    if (!layer) return;
+
+    const shardColors = ['#ffffff', '#fffbe6', '#fff2b2', '#fde078', '#f5c04a'];
+    const shardPolygons = [
+      'polygon(12% 0%, 100% 18%, 78% 100%, 0% 80%)',
+      'polygon(50% 0%, 100% 68%, 18% 100%, 0% 35%)',
+      'polygon(0% 20%, 84% 0%, 100% 85%, 24% 100%)',
+      'polygon(50% 0%, 96% 50%, 50% 100%, 4% 50%)',
+    ];
+
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    const emitShard = (x, y, { isSpark = false, delay = 0 } = {}) => {
+      const el = document.createElement('span');
+      el.className = isSpark ? 'fx-crumble-spark' : 'fx-crumble-shard';
+
+      const w = isSpark ? 3 + Math.random() * 4 : 5 + Math.random() * 8;
+      const h = isSpark ? w : 4 + Math.random() * 7;
+      const color = shardColors[Math.floor(Math.random() * shardColors.length)];
+
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
+      el.style.background = color;
+      if (!isSpark) {
+        el.style.clipPath = shardPolygons[Math.floor(Math.random() * shardPolygons.length)];
+      }
+
+      layer.appendChild(el);
+
+      // 中心から外方向へ軽く弾けつつ、光の塵のようにふわっと上昇して消える
+      const dirX = x - cx;
+      const dirY = y - cy;
+      const norm = Math.hypot(dirX, dirY) || 1;
+      const driftX = (dirX / norm) * (14 + Math.random() * 30) + (Math.random() - 0.5) * 24;
+      const driftY = -22 - Math.random() * 46 + (dirY / norm) * 10;
+      const rot = (Math.random() - 0.5) * 320;
+      const duration = (isSpark ? 620 : 540) + Math.random() * 280;
+
+      if (typeof el.animate === 'function') {
+        const anim = el.animate(
+          [
+            {
+              transform: 'translate3d(-50%, -50%, 0) scale(0.6) rotate(0deg)',
+              opacity: 0.95,
+            },
+            {
+              transform: `translate3d(calc(-50% + ${driftX * 0.35}px), calc(-50% + ${driftY * 0.3}px), 0) scale(1.15) rotate(${rot * 0.35}deg)`,
+              opacity: 1,
+              offset: 0.25,
+            },
+            {
+              transform: `translate3d(calc(-50% + ${driftX}px), calc(-50% + ${driftY}px), 0) scale(0.1) rotate(${rot}deg)`,
+              opacity: 0,
+            },
+          ],
+          {
+            delay,
+            duration,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'forwards',
+          }
+        );
+        anim.onfinish = () => el.remove();
+      } else {
+        setTimeout(() => el.remove(), delay + duration);
+      }
+    };
+
+    // 第1波（0ms）：カードの外周エッジ（左右端・上下端）から崩れ始める
+    const edgeCount = 30;
+    for (let i = 0; i < edgeCount; i++) {
+      const side = i % 4;
+      let x;
+      let y;
+      if (side === 0) {
+        // 左端
+        x = rect.left + Math.random() * Math.min(26, rect.width * 0.14);
+        y = rect.top + Math.random() * rect.height;
+      } else if (side === 1) {
+        // 右端
+        x = rect.right - Math.random() * Math.min(26, rect.width * 0.14);
+        y = rect.top + Math.random() * rect.height;
+      } else if (side === 2) {
+        // 上端
+        x = rect.left + Math.random() * rect.width;
+        y = rect.top + Math.random() * Math.min(18, rect.height * 0.22);
+      } else {
+        // 下端
+        x = rect.left + Math.random() * rect.width;
+        y = rect.bottom - Math.random() * Math.min(18, rect.height * 0.22);
+      }
+      emitShard(x, y, { isSpark: i % 3 === 0, delay: Math.random() * 80 });
+    }
+
+    // 第2波（130ms）：外周からやや内側の中間リングが崩れる
+    const midCount = 24;
+    for (let i = 0; i < midCount; i++) {
+      const angle = (Math.PI * 2 * i) / midCount + (Math.random() - 0.5) * 0.25;
+      const rx = rect.width * (0.24 + Math.random() * 0.16);
+      const ry = rect.height * (0.22 + Math.random() * 0.18);
+      const x = cx + Math.cos(angle) * rx;
+      const y = cy + Math.sin(angle) * ry;
+      emitShard(x, y, { isSpark: i % 2 === 0, delay: 120 + Math.random() * 100 });
+    }
+
+    // 第3波（260ms）：中心のコアが細かい光の粒子になって昇華する
+    const coreCount = 16;
+    for (let i = 0; i < coreCount; i++) {
+      const x = cx + (Math.random() - 0.5) * rect.width * 0.44;
+      const y = cy + (Math.random() - 0.5) * rect.height * 0.44;
+      emitShard(x, y, { isSpark: true, delay: 250 + Math.random() * 110 });
     }
   }
 

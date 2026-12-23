@@ -1229,36 +1229,54 @@ export class UIManager {
   }
 
   /**
-   * 完了ハンコ演出を開始：タスクカードをその場に残したまま「CLEAR!」を押し、余韻後に完了済みへ収める
+   * 完了ハンコ＋発光崩落演出を開始：
+   * 1) CLEAR!ハンコ押印（0〜480ms）
+   * 2) カード全体の明度が最大化しながら白金に輝く（480〜880ms）
+   * 3) 端部から内側へ光のかけらとなって崩れ落ち、完了済みへ収まる（880〜1480ms）
    * （連続タップを一切ブロックしないノンブロッキング設計）
    */
-  playTaskStamp(taskId) {
+  playTaskStamp(taskId, { onCrumbleStart = null } = {}) {
     if (!taskId) return;
     this.clearTaskStamp(taskId, { rerender: false });
 
     const entry = {
       startedAt: Date.now(),
-      fading: false,
-      fadeTimer: null,
+      phase: 'slam', // 'slam' | 'glow' | 'crumble'
+      glowTimer: null,
+      crumbleTimer: null,
       endTimer: null,
     };
 
-    entry.fadeTimer = setTimeout(() => {
+    entry.glowTimer = setTimeout(() => {
       const cur = this._stampingTasks.get(taskId);
       if (!cur) return;
-      cur.fading = true;
+      cur.phase = 'glow';
       const card = this.el.tabContent.querySelector(
         `.task-card[data-task-id="${CSS.escape(taskId)}"]`
       );
-      card?.classList.add('is-stamp-leaving');
-    }, 680);
+      card?.classList.add('is-radiant-glow');
+    }, 480);
+
+    entry.crumbleTimer = setTimeout(() => {
+      const cur = this._stampingTasks.get(taskId);
+      if (!cur) return;
+      cur.phase = 'crumble';
+      const card = this.el.tabContent.querySelector(
+        `.task-card[data-task-id="${CSS.escape(taskId)}"]`
+      );
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.classList.add('is-radiant-glow', 'is-radiant-crumble');
+        onCrumbleStart?.(rect);
+      }
+    }, 880);
 
     entry.endTimer = setTimeout(() => {
       this._stampingTasks.delete(taskId);
       if (this._lastState) {
         this._renderActiveTabContent(this._lastState, null);
       }
-    }, 920);
+    }, 1480);
 
     this._stampingTasks.set(taskId, entry);
     if (this._lastState) {
@@ -1269,7 +1287,8 @@ export class UIManager {
   clearTaskStamp(taskId, { rerender = true } = {}) {
     const entry = this._stampingTasks.get(taskId);
     if (entry) {
-      clearTimeout(entry.fadeTimer);
+      clearTimeout(entry.glowTimer);
+      clearTimeout(entry.crumbleTimer);
       clearTimeout(entry.endTimer);
       this._stampingTasks.delete(taskId);
       if (rerender && this._lastState) {
@@ -1280,7 +1299,8 @@ export class UIManager {
 
   clearAllTaskStamps() {
     for (const entry of this._stampingTasks.values()) {
-      clearTimeout(entry.fadeTimer);
+      clearTimeout(entry.glowTimer);
+      clearTimeout(entry.crumbleTimer);
       clearTimeout(entry.endTimer);
     }
     this._stampingTasks.clear();
@@ -1354,8 +1374,9 @@ export class UIManager {
   _buildTaskCardHTML(task) {
     const isDone = task.status === 'done';
     const stampEntry = isDone ? this._stampingTasks.get(task.id) : null;
-    const isFreshSlam = Boolean(stampEntry && Date.now() - stampEntry.startedAt < 340);
-    const isStampLeaving = Boolean(stampEntry?.fading);
+    const isFreshSlam = Boolean(stampEntry && stampEntry.phase === 'slam' && Date.now() - stampEntry.startedAt < 340);
+    const isRadiantGlow = Boolean(stampEntry && (stampEntry.phase === 'glow' || stampEntry.phase === 'crumble'));
+    const isRadiantCrumble = Boolean(stampEntry && stampEntry.phase === 'crumble');
     const isRecent = this._recentTaskIds.has(task.id) && !isDone;
     const isExpanded = this._expandedTaskIds.has(task.id);
     const parchmentVariant = getParchmentVariant(task.id);
@@ -1373,13 +1394,18 @@ export class UIManager {
       isExpanded ? 'is-expanded' : '',
       stampEntry ? 'is-stamping' : '',
       isFreshSlam ? 'is-stamp-impact' : '',
-      isStampLeaving ? 'is-stamp-leaving' : '',
+      isRadiantGlow ? 'is-radiant-glow' : '',
+      isRadiantCrumble ? 'is-radiant-crumble' : '',
     ]
       .filter(Boolean)
       .join(' ');
 
     const stampHTML = isDone
       ? `<div class="task-clear-stamp ${isFreshSlam ? 'is-slamming' : 'is-settled'}" aria-hidden="true">${CLEAR_STAMP_SVG}</div>`
+      : '';
+
+    const radianceVeilHTML = stampEntry
+      ? '<div class="parchment-radiance-veil" aria-hidden="true"></div>'
       : '';
 
     const progressBadgeHTML =
@@ -1422,6 +1448,7 @@ export class UIManager {
       <article class="${cardClasses}" data-task-id="${escapeHtml(task.id)}">
         <span class="parchment-pin" aria-hidden="true"></span>
         ${stampHTML}
+        ${radianceVeilHTML}
 
         <div class="parchment-head">
           <button

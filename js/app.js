@@ -375,8 +375,12 @@ function initApp() {
         const reward = res.reward;
         const settings = storage.getState().settings;
 
-        // タスクカード上に「CLEAR!」ハンコを押す演出（提案カードから完了した場合は座標にもスタンプ表示）
-        ui.playTaskStamp(taskId);
+        // タスクカード上に「CLEAR!」ハンコを押印 → 最大明度で発光 → 端部から光の粒子に崩れる演出
+        ui.playTaskStamp(taskId, {
+          onCrumbleStart: (rect) => {
+            effects.spawnLuminousCrumble(rect, { soundEnabled: settings.soundEnabled });
+          },
+        });
         if (fromSuggestion) {
           effects.spawnStampOverlay({ x: clientX, y: clientY });
         }
