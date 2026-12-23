@@ -260,7 +260,7 @@ class EffectsManager {
   }
 
   /**
-   * 聴覚演出：光り輝いて崩れるときの繊細なクリスタル・シマー音
+   * 聴覚演出：光り輝いて崩れるときの繊細なクリスタル・シマー音（約1.8秒の崩落に寄り添う余韻）
    */
   playDissolveShimmer({ soundEnabled = true } = {}) {
     if (!soundEnabled) return;
@@ -269,14 +269,14 @@ class EffectsManager {
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const notes = [1046.5, 1318.51, 1567.98, 2093.0, 2637.02];
+      const notes = [1046.5, 1318.51, 1567.98, 1760.0, 2093.0, 2349.32, 2637.02];
       notes.forEach((freq, i) => {
         this._playTone(ctx, {
           freq,
           type: 'sine',
-          startTime: now + i * 0.055,
-          duration: 0.26,
-          peakGain: 0.045,
+          startTime: now + i * 0.14,
+          duration: 0.45,
+          peakGain: 0.038,
         });
       });
     } catch (_) {
@@ -383,29 +383,29 @@ class EffectsManager {
 
       layer.appendChild(el);
 
-      // 中心から外方向へ軽く弾けつつ、光の塵のようにふわっと上昇して消える
+      // 中心から外方向へゆっくり弾けつつ、光の塵のようにふわっと上昇して消える
       const dirX = x - cx;
       const dirY = y - cy;
       const norm = Math.hypot(dirX, dirY) || 1;
-      const driftX = (dirX / norm) * (14 + Math.random() * 30) + (Math.random() - 0.5) * 24;
-      const driftY = -22 - Math.random() * 46 + (dirY / norm) * 10;
-      const rot = (Math.random() - 0.5) * 320;
-      const duration = (isSpark ? 620 : 540) + Math.random() * 280;
+      const driftX = (dirX / norm) * (18 + Math.random() * 38) + (Math.random() - 0.5) * 28;
+      const driftY = -28 - Math.random() * 62 + (dirY / norm) * 12;
+      const rot = (Math.random() - 0.5) * 340;
+      const duration = (isSpark ? 1050 : 920) + Math.random() * 480;
 
       if (typeof el.animate === 'function') {
         const anim = el.animate(
           [
             {
-              transform: 'translate3d(-50%, -50%, 0) scale(0.6) rotate(0deg)',
+              transform: 'translate3d(-50%, -50%, 0) scale(0.55) rotate(0deg)',
               opacity: 0.95,
             },
             {
-              transform: `translate3d(calc(-50% + ${driftX * 0.35}px), calc(-50% + ${driftY * 0.3}px), 0) scale(1.15) rotate(${rot * 0.35}deg)`,
+              transform: `translate3d(calc(-50% + ${driftX * 0.32}px), calc(-50% + ${driftY * 0.28}px), 0) scale(1.12) rotate(${rot * 0.32}deg)`,
               opacity: 1,
-              offset: 0.25,
+              offset: 0.24,
             },
             {
-              transform: `translate3d(calc(-50% + ${driftX}px), calc(-50% + ${driftY}px), 0) scale(0.1) rotate(${rot}deg)`,
+              transform: `translate3d(calc(-50% + ${driftX}px), calc(-50% + ${driftY}px), 0) scale(0.08) rotate(${rot}deg)`,
               opacity: 0,
             },
           ],
@@ -422,49 +422,55 @@ class EffectsManager {
       }
     };
 
-    // 第1波（0ms）：カードの外周エッジ（左右端・上下端）から崩れ始める
-    const edgeCount = 30;
+    // 約1.8秒かけて「外周エッジ → 外中間 → 中間 → 内中間 → 中心コア」の5波で徐々に崩れ散る
+    // 第1波（0〜320ms）：カードの外周エッジ（左右端・上下端）から崩れ始める
+    const edgeCount = 34;
     for (let i = 0; i < edgeCount; i++) {
       const side = i % 4;
       let x;
       let y;
       if (side === 0) {
-        // 左端
         x = rect.left + Math.random() * Math.min(26, rect.width * 0.14);
         y = rect.top + Math.random() * rect.height;
       } else if (side === 1) {
-        // 右端
         x = rect.right - Math.random() * Math.min(26, rect.width * 0.14);
         y = rect.top + Math.random() * rect.height;
       } else if (side === 2) {
-        // 上端
         x = rect.left + Math.random() * rect.width;
         y = rect.top + Math.random() * Math.min(18, rect.height * 0.22);
       } else {
-        // 下端
         x = rect.left + Math.random() * rect.width;
         y = rect.bottom - Math.random() * Math.min(18, rect.height * 0.22);
       }
-      emitShard(x, y, { isSpark: i % 3 === 0, delay: Math.random() * 80 });
+      emitShard(x, y, { isSpark: i % 3 === 0, delay: Math.random() * 320 });
     }
 
-    // 第2波（130ms）：外周からやや内側の中間リングが崩れる
-    const midCount = 24;
-    for (let i = 0; i < midCount; i++) {
-      const angle = (Math.PI * 2 * i) / midCount + (Math.random() - 0.5) * 0.25;
-      const rx = rect.width * (0.24 + Math.random() * 0.16);
-      const ry = rect.height * (0.22 + Math.random() * 0.18);
-      const x = cx + Math.cos(angle) * rx;
-      const y = cy + Math.sin(angle) * ry;
-      emitShard(x, y, { isSpark: i % 2 === 0, delay: 120 + Math.random() * 100 });
+    // 第2〜4波（340〜1260ms）：外側から内側へ向かって段階的に崩落
+    const rings = [
+      { count: 24, rxMin: 0.34, rxSpan: 0.14, ryMin: 0.32, rySpan: 0.14, delayBase: 340, delaySpan: 280 },
+      { count: 22, rxMin: 0.22, rxSpan: 0.14, ryMin: 0.2, rySpan: 0.14, delayBase: 680, delaySpan: 280 },
+      { count: 18, rxMin: 0.11, rxSpan: 0.13, ryMin: 0.1, rySpan: 0.13, delayBase: 1020, delaySpan: 260 },
+    ];
+    for (const ring of rings) {
+      for (let i = 0; i < ring.count; i++) {
+        const angle = (Math.PI * 2 * i) / ring.count + (Math.random() - 0.5) * 0.3;
+        const rx = rect.width * (ring.rxMin + Math.random() * ring.rxSpan);
+        const ry = rect.height * (ring.ryMin + Math.random() * ring.rySpan);
+        const x = cx + Math.cos(angle) * rx;
+        const y = cy + Math.sin(angle) * ry;
+        emitShard(x, y, {
+          isSpark: i % 2 === 0,
+          delay: ring.delayBase + Math.random() * ring.delaySpan,
+        });
+      }
     }
 
-    // 第3波（260ms）：中心のコアが細かい光の粒子になって昇華する
-    const coreCount = 16;
+    // 第5波（1320〜1620ms）：中心のコアが細かい光の粒子になって昇華する
+    const coreCount = 18;
     for (let i = 0; i < coreCount; i++) {
-      const x = cx + (Math.random() - 0.5) * rect.width * 0.44;
-      const y = cy + (Math.random() - 0.5) * rect.height * 0.44;
-      emitShard(x, y, { isSpark: true, delay: 250 + Math.random() * 110 });
+      const x = cx + (Math.random() - 0.5) * rect.width * 0.32;
+      const y = cy + (Math.random() - 0.5) * rect.height * 0.32;
+      emitShard(x, y, { isSpark: true, delay: 1320 + Math.random() * 300 });
     }
   }
 

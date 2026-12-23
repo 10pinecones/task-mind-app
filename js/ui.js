@@ -1232,8 +1232,8 @@ export class UIManager {
    * 完了ハンコ＋発光崩落演出を開始：
    * 1) CLEAR!ハンコ押印（0〜480ms）
    * 2) カード全体の明度が最大化しながら白金に輝く（480〜880ms）
-   * 3) 端部から内側へ光のかけらとなって崩れ落ち、完了済みへ収まる（880〜1480ms）
-   * （連続タップを一切ブロックしないノンブロッキング設計）
+   * 3) 端部から内側へ光のかけらとなってじっくり崩れ落ち、完了済みへ収まる（880〜2680ms / 1.8秒）
+   * （他タスク操作や連続タップを一切ブロックしないノンブロッキング設計）
    */
   playTaskStamp(taskId, { onCrumbleStart = null } = {}) {
     if (!taskId) return;
@@ -1241,6 +1241,8 @@ export class UIManager {
 
     const entry = {
       startedAt: Date.now(),
+      glowStartedAt: null,
+      crumbleStartedAt: null,
       phase: 'slam', // 'slam' | 'glow' | 'crumble'
       glowTimer: null,
       crumbleTimer: null,
@@ -1251,21 +1253,27 @@ export class UIManager {
       const cur = this._stampingTasks.get(taskId);
       if (!cur) return;
       cur.phase = 'glow';
+      cur.glowStartedAt = Date.now();
       const card = this.el.tabContent.querySelector(
         `.task-card[data-task-id="${CSS.escape(taskId)}"]`
       );
-      card?.classList.add('is-radiant-glow');
+      if (card) {
+        card.style.animationDelay = '0ms';
+        card.classList.add('is-radiant-glow');
+      }
     }, 480);
 
     entry.crumbleTimer = setTimeout(() => {
       const cur = this._stampingTasks.get(taskId);
       if (!cur) return;
       cur.phase = 'crumble';
+      cur.crumbleStartedAt = Date.now();
       const card = this.el.tabContent.querySelector(
         `.task-card[data-task-id="${CSS.escape(taskId)}"]`
       );
       if (card) {
         const rect = card.getBoundingClientRect();
+        card.style.animationDelay = '0ms';
         card.classList.add('is-radiant-glow', 'is-radiant-crumble');
         onCrumbleStart?.(rect);
       }
@@ -1276,7 +1284,7 @@ export class UIManager {
       if (this._lastState) {
         this._renderActiveTabContent(this._lastState, null);
       }
-    }, 1480);
+    }, 2680);
 
     this._stampingTasks.set(taskId, entry);
     if (this._lastState) {
@@ -1404,8 +1412,20 @@ export class UIManager {
       ? `<div class="task-clear-stamp ${isFreshSlam ? 'is-slamming' : 'is-settled'}" aria-hidden="true">${CLEAR_STAMP_SVG}</div>`
       : '';
 
+    // 演出中に別タスク操作で再描画が走っても、進行途中のフレームから滑らかに継続する
+    let cardAnimStyle = '';
+    let veilAnimStyle = '';
+    if (isRadiantCrumble && stampEntry?.crumbleStartedAt) {
+      const elapsed = Math.max(0, Date.now() - stampEntry.crumbleStartedAt);
+      cardAnimStyle = ` style="animation-delay: -${elapsed}ms"`;
+    } else if (isRadiantGlow && stampEntry?.glowStartedAt) {
+      const elapsed = Math.max(0, Date.now() - stampEntry.glowStartedAt);
+      cardAnimStyle = ` style="animation-delay: -${elapsed}ms"`;
+      veilAnimStyle = ` style="animation-delay: -${elapsed}ms"`;
+    }
+
     const radianceVeilHTML = stampEntry
-      ? '<div class="parchment-radiance-veil" aria-hidden="true"></div>'
+      ? `<div class="parchment-radiance-veil"${veilAnimStyle} aria-hidden="true"></div>`
       : '';
 
     const progressBadgeHTML =
@@ -1445,7 +1465,7 @@ export class UIManager {
       .join('');
 
     return `
-      <article class="${cardClasses}" data-task-id="${escapeHtml(task.id)}">
+      <article class="${cardClasses}" data-task-id="${escapeHtml(task.id)}"${cardAnimStyle}>
         <span class="parchment-pin" aria-hidden="true"></span>
         ${stampHTML}
         ${radianceVeilHTML}
