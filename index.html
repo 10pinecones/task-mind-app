@@ -93,7 +93,7 @@
         <div class="companion-bubble-row">
           <span id="companion-avatar" class="companion-avatar" aria-hidden="true">🌱</span>
           <p id="companion-message" class="companion-message">
-            思いついたことを下にポイっと投げても、タスクを1つだけ選んでもOKだよ。
+            下の欄からサクッとタスクを追加して、1つずつ片づけていこう。
           </p>
         </div>
         <div class="xp-row">
@@ -106,19 +106,7 @@
         </div>
       </div>
 
-      <!-- エネルギー状態1タップ提案ボタン（場所分けを廃止しシンプル化） -->
-      <div class="situation-grid" role="group" aria-label="今の調子から1つ提案">
-        <button class="situation-btn" type="button" data-situation="active">
-          <span class="sit-emoji" aria-hidden="true">⚡</span>
-          <span class="sit-label">動ける（1手提案）</span>
-        </button>
-        <button class="situation-btn" type="button" data-situation="tired">
-          <span class="sit-emoji" aria-hidden="true">🛋️</span>
-          <span class="sit-label">だるい（軽めの1手）</span>
-        </button>
-      </div>
-
-      <!-- 提案カード（状況ボタン押下で表示） -->
+      <!-- 提案カード（AIおすすめ表示用） -->
       <div id="suggestion-card" class="suggestion-card hidden" aria-live="polite">
         <div class="suggestion-header">
           <span id="suggestion-badge" class="suggestion-badge">いまの一手</span>
