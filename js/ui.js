@@ -204,6 +204,7 @@ export class UIManager {
 
       aiWaitingBar: $('ai-waiting-bar'),
       aiWaitingText: $('ai-waiting-text'),
+      quickAddBar: $('quick-add-bar'),
       dumpForm: $('dump-form'),
       dumpInput: $('dump-input'),
       dumpSubmitBtn: $('dump-submit-btn'),
@@ -779,6 +780,9 @@ export class UIManager {
   }
 
   _updateBottomInputPrompt() {
+    const activeTab = TABS[this.activeTabIndex];
+    const isGenreTab = activeTab?.type === 'genre';
+    this.el.quickAddBar?.classList.toggle('hidden', !isGenreTab);
     if (!this.el.dumpInput) return;
     const genre = this.getTargetGenreForQuickAdd();
     this.el.dumpInput.placeholder = `「${genre}」にタスクを追加…`;
