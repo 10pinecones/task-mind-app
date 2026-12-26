@@ -306,10 +306,11 @@ function initApp() {
         },
         'user'
       );
-      effects.playSoftPop({ soundEnabled: storage.getState().settings.soundEnabled });
-      ui.setCompanionMessage(`「${created.title}」を「${created.genre}」に追加したよ！`, '✨');
+      const settings = storage.getState().settings;
+      ui.setCompanionMessage(`「${created.title}」を「${created.genre}」にピン留めしたよ！`, '📌');
 
       if (fromLogsTab) {
+        effects.triggerTaskAdd({ settings });
         ui.markRecentlyAddedTasks([created]);
         ui.showToast(`「${created.genre}」に追加：${created.title}`, {
           undoable: true,
@@ -318,6 +319,11 @@ function initApp() {
           onAction: () => ui.jumpToTask(created.id, created.genre),
         });
       } else {
+        effects.playTaskAddSound({ soundEnabled: settings.soundEnabled });
+        effects.vibrate(12, { vibrationEnabled: settings.vibrationEnabled });
+        ui.playTaskPinIn(created.id, {
+          onPinLand: ({ x, y }) => effects.spawnPinSparkle({ x, y }),
+        });
         ui.showToast(`「${created.genre}」に追加：${created.title}`, { undoable: true });
       }
     },
@@ -360,7 +366,13 @@ function initApp() {
         }
       } else {
         const created = storage.addTask(payload, 'user');
-        ui.setCompanionMessage(`「${created.title}」をリストに追加したよ！`, '✨');
+        const settings = storage.getState().settings;
+        effects.playTaskAddSound({ soundEnabled: settings.soundEnabled });
+        effects.vibrate(12, { vibrationEnabled: settings.vibrationEnabled });
+        ui.playTaskPinIn(created.id, {
+          onPinLand: ({ x, y }) => effects.spawnPinSparkle({ x, y }),
+        });
+        ui.setCompanionMessage(`「${created.title}」を掲示板にピン留めしたよ！`, '📌');
         ui.showToast(`「${created.title}」を追加しました`, { undoable: true });
       }
     },
@@ -448,7 +460,10 @@ function initApp() {
     onAddSubtask({ taskId, title }) {
       const res = storage.addSubtask(taskId, title, 'user');
       if (!res) return;
-      effects.playSoftPop({ soundEnabled: storage.getState().settings.soundEnabled });
+      const settings = storage.getState().settings;
+      ui.playSubtaskAdded(res.subtask.id);
+      effects.playSubtaskAddSound({ soundEnabled: settings.soundEnabled });
+      effects.vibrate(10, { vibrationEnabled: settings.vibrationEnabled });
       ui.setCompanionMessage(`小さく分けてえらい！「${res.subtask.title}」を追加したよ。`, '✦');
     },
 

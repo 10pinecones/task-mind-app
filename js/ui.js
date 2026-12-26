@@ -97,7 +97,9 @@ export class UIManager {
     this._processingLogIds = new Set();
     this._recentTaskIds = new Set();
     this._unreadByGenre = new Map();
-    this._stampingTasks = new Map(); // taskId -> { startedAt, fading, fadeTimer, endTimer }
+    this._stampingTasks = new Map(); // taskId -> { startedAt, glowStartedAt, crumbleStartedAt, phase, ... }
+    this._pinningTaskIds = new Map(); // taskId -> timeoutId
+    this._enteringSubtaskIds = new Map(); // subtaskId -> timeoutId
     this._expandedTaskIds = new Set();
     this._openCompletedGenres = new Set();
     this._lastGenre = GENRES[0];
@@ -1238,6 +1240,60 @@ export class UIManager {
   }
 
   /**
+   * 新規追加タスクの羊皮紙ピン留め演出を開始（ノンブロッキング）
+   */
+  playTaskPinIn(taskId, { onPinLand = null } = {}) {
+    if (!taskId) return;
+    const existing = this._pinningTaskIds.get(taskId);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(() => {
+      this._pinningTaskIds.delete(taskId);
+      const card = this.el.tabContent.querySelector(
+        `.task-card[data-task-id="${CSS.escape(taskId)}"]`
+      );
+      card?.classList.remove('is-pinning-in');
+    }, 520);
+
+    this._pinningTaskIds.set(taskId, timer);
+
+    requestAnimationFrame(() => {
+      const card = this.el.tabContent.querySelector(
+        `.task-card[data-task-id="${CSS.escape(taskId)}"]`
+      );
+      if (!card) return;
+      card.classList.remove('is-pinning-in');
+      void card.offsetWidth;
+      card.classList.add('is-pinning-in');
+
+      const pin = card.querySelector('.parchment-pin');
+      const rect = (pin || card).getBoundingClientRect();
+      onPinLand?.({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+    });
+  }
+
+  playSubtaskAdded(subtaskId) {
+    if (!subtaskId) return;
+    const existing = this._enteringSubtaskIds.get(subtaskId);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(() => {
+      this._enteringSubtaskIds.delete(subtaskId);
+    }, 380);
+    this._enteringSubtaskIds.set(subtaskId, timer);
+
+    requestAnimationFrame(() => {
+      const row = this.el.tabContent.querySelector(
+        `.subtask-row[data-subtask-id="${CSS.escape(subtaskId)}"]`
+      );
+      row?.classList.add('is-sub-entering');
+    });
+  }
+
+  /**
    * 完了ハンコ＋発光崩落演出を開始：
    * 1) CLEAR!ハンコ押印（0〜480ms）
    * 2) カード全体の明度が最大化しながら白金に輝く（480〜880ms）
@@ -1402,6 +1458,7 @@ export class UIManager {
     const subDone = subtasks.filter((s) => s.done).length;
     const subAllDone = subTotal > 0 && subDone === subTotal;
 
+    const isPinningIn = this._pinningTaskIds.has(task.id);
     const cardClasses = [
       'task-card',
       'parchment-card',
@@ -1409,6 +1466,7 @@ export class UIManager {
       isDone ? 'is-done' : '',
       isRecent ? 'is-recent' : '',
       isExpanded ? 'is-expanded' : '',
+      isPinningIn ? 'is-pinning-in' : '',
       stampEntry ? 'is-stamping' : '',
       isFreshSlam ? 'is-stamp-impact' : '',
       isRadiantGlow ? 'is-radiant-glow' : '',
@@ -1445,7 +1503,9 @@ export class UIManager {
     const subtasksListHTML = subtasks
       .map(
         (sub) => `
-          <div class="subtask-row ${sub.done ? 'is-done' : ''}">
+          <div class="subtask-row ${sub.done ? 'is-done' : ''} ${
+          this._enteringSubtaskIds.has(sub.id) ? 'is-sub-entering' : ''
+        }" data-subtask-id="${escapeHtml(sub.id)}">
             <button
               type="button"
               class="subtask-check-btn"

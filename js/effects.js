@@ -285,6 +285,97 @@ class EffectsManager {
   }
 
   /**
+   * 聴覚演出：新しい羊皮紙タスクを掲示板にピン留めするときの音
+   * （紙がパサッと乗る短いノイズ＋真鍮ピンの軽い「トンッ」＋温かな上昇5度チャイム）
+   */
+  playTaskAddSound({ soundEnabled = true } = {}) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = this._getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      // 1. 紙が掲示板にパサッと触れる繊細なノイズ（バンドパスフィルタ）
+      const sampleRate = ctx.sampleRate;
+      const noiseLen = Math.floor(sampleRate * 0.075);
+      const buffer = ctx.createBuffer(1, noiseLen, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < noiseLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2100, now);
+      filter.Q.setValueAtTime(1.4, now);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.0001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.055, now + 0.015);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+
+      // 2. 真鍮ピンが木板に「トンッ」と刺さる軽い木質タップ
+      this._playTone(ctx, {
+        freq: 230,
+        endFreq: 105,
+        type: 'sine',
+        startTime: now + 0.085,
+        duration: 0.055,
+        peakGain: 0.1,
+      });
+
+      // 3. 依頼書を貼った軽やかな上昇5度プラック（ソ4 → レ5）
+      this._playTone(ctx, {
+        freq: 392.0,
+        type: 'triangle',
+        startTime: now + 0.085,
+        duration: 0.14,
+        peakGain: 0.095,
+      });
+      this._playTone(ctx, {
+        freq: 587.33,
+        type: 'sine',
+        startTime: now + 0.14,
+        duration: 0.19,
+        peakGain: 0.09,
+      });
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  /**
+   * 聴覚演出：子タスク追加時の軽快な羽ペン書き込み音
+   */
+  playSubtaskAddSound({ soundEnabled = true } = {}) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = this._getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      this._playTone(ctx, {
+        freq: 587.33,
+        endFreq: 783.99,
+        type: 'sine',
+        startTime: now,
+        duration: 0.095,
+        peakGain: 0.065,
+      });
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  /**
    * 思考メモ保存時の控えめなフィードバック音
    */
   playSoftPop({ soundEnabled = true } = {}) {
@@ -633,6 +724,81 @@ class EffectsManager {
       levelBadge.classList.remove('fx-level-pop');
       void levelBadge.offsetWidth;
       levelBadge.classList.add('fx-level-pop');
+    }
+  }
+
+  /**
+   * 視覚演出：新しいタスクの真鍮ピンが刺さる瞬間の金色キラキラ＋波紋リング
+   */
+  spawnPinSparkle({ x, y }) {
+    if (typeof document === 'undefined' || this._prefersReducedMotion()) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || (x === 0 && y === 0)) return;
+
+    const layer = this._getLayer();
+    if (!layer) return;
+
+    const ring = document.createElement('span');
+    ring.className = 'fx-pin-ring';
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    layer.appendChild(ring);
+    setTimeout(() => ring.remove(), 460);
+
+    const colors = ['#fff9db', '#f5d061', '#e8b84b', '#ffffff'];
+    const count = 8;
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'fx-particle';
+      const size = 3.5 + Math.random() * 3.5;
+      dot.style.width = `${size}px`;
+      dot.style.height = `${size}px`;
+      dot.style.background = colors[i % colors.length];
+      dot.style.boxShadow = '0 0 6px rgba(248, 212, 102, 0.9)';
+      dot.style.left = `${x}px`;
+      dot.style.top = `${y}px`;
+      dot.style.opacity = '0';
+      layer.appendChild(dot);
+
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const dist = 16 + Math.random() * 20;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist - 4;
+      const duration = 340 + Math.random() * 140;
+
+      if (typeof dot.animate === 'function') {
+        const anim = dot.animate(
+          [
+            { transform: 'translate3d(-50%, -50%, 0) scale(0.8)', opacity: 1 },
+            {
+              transform: `translate3d(calc(-50% + ${tx}px), calc(-50% + ${ty}px), 0) scale(0.15)`,
+              opacity: 0,
+            },
+          ],
+          {
+            delay: 110,
+            duration,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'forwards',
+          }
+        );
+        anim.onfinish = () => dot.remove();
+      } else {
+        setTimeout(() => dot.remove(), 110 + duration);
+      }
+    }
+  }
+
+  /**
+   * タスク追加時の演出（音＋真鍮ピンのキラキラ＋軽い触覚フィードバック）を一括発火
+   */
+  triggerTaskAdd({ x = null, y = null, settings = {} } = {}) {
+    const soundEnabled = settings.soundEnabled !== false;
+    const vibrationEnabled = settings.vibrationEnabled !== false;
+
+    this.playTaskAddSound({ soundEnabled });
+    this.vibrate(12, { vibrationEnabled });
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      this.spawnPinSparkle({ x, y });
     }
   }
 

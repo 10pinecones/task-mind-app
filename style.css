@@ -1243,6 +1243,87 @@ body {
   animation: cardStampImpact 0.34s ease-out;
 }
 
+/* 新規タスク追加：羊皮紙が掲示板にふわっと降りて真鍮ピンがトンッと留まる演出 */
+.task-card.is-pinning-in {
+  animation: parchmentPinDrop 0.34s cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
+}
+
+.task-card.is-pinning-in .parchment-pin {
+  animation: brassPinTack 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.subtask-row.is-sub-entering {
+  animation: subtaskInkIn 0.24s ease-out;
+}
+
+.fx-pin-ring {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 232, 148, 0.95);
+  box-shadow: 0 0 10px rgba(255, 214, 96, 0.8);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: fxPinRingBurst 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+}
+
+@keyframes parchmentPinDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.05) rotate(-1.8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.992) rotate(0.3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes brassPinTack {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px) scale(1.85);
+  }
+  42% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-4px) scale(1.35);
+  }
+  72% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(1px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes fxPinRingBurst {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.1);
+  }
+}
+
+@keyframes subtaskInkIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* 発光オーバーレイ：カード全体の明度を白金の最大輝度まで引き上げる */
 .parchment-radiance-veil {
   position: absolute;
@@ -2786,6 +2867,10 @@ body {
   .task-clear-stamp.is-slamming,
   .fx-stamp-overlay,
   .task-card.is-stamp-impact,
+  .task-card.is-pinning-in,
+  .task-card.is-pinning-in .parchment-pin,
+  .subtask-row.is-sub-entering,
+  .fx-pin-ring,
   .task-card.is-radiant-glow,
   .task-card.is-radiant-glow .parchment-radiance-veil,
   .task-card.is-radiant-crumble {
