@@ -140,31 +140,32 @@
       </div>
     </section>
 
-    <!-- 中央エリア：タブバー＋左右フリック対応コンテンツ -->
+    <!-- 中央エリア：タブバー＋上部固定クイック追加＋左右フリック対応コンテンツ -->
     <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="ビュー切替"></nav>
 
+    <!-- クイックタスク追加ボックス（スクロールしても上部に常時固定） -->
+    <div id="quick-add-bar" class="quick-add-bar">
+      <form id="dump-form" class="dump-form" autocomplete="off">
+        <textarea
+          id="dump-input"
+          class="dump-textarea"
+          rows="1"
+          placeholder="「仕事」にタスクを追加…"
+          aria-label="タスクを追加"
+        ></textarea>
+        <button
+          id="dump-submit-btn"
+          class="dump-send-btn"
+          type="submit"
+          aria-label="タスクを追加"
+          title="追加（Enter でも可）"
+        >
+          追加
+        </button>
+      </form>
+    </div>
+
     <main id="tab-viewport" class="tab-viewport" aria-live="polite">
-      <!-- クイックタスク追加ボックス（詳細追加の直上） -->
-      <div id="quick-add-bar" class="quick-add-bar">
-        <form id="dump-form" class="dump-form" autocomplete="off">
-          <textarea
-            id="dump-input"
-            class="dump-textarea"
-            rows="1"
-            placeholder="「生活」にタスクを追加…"
-            aria-label="タスクを追加"
-          ></textarea>
-          <button
-            id="dump-submit-btn"
-            class="dump-send-btn"
-            type="submit"
-            aria-label="タスクを追加"
-            title="追加（Enter でも可）"
-          >
-            追加
-          </button>
-        </form>
-      </div>
       <div id="tab-content" class="tab-content"></div>
     </main>
 

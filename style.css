@@ -1885,11 +1885,18 @@ body {
 }
 
 /* ==========================================================================
-   Quick Add Bar (詳細追加の直上に配置するタスク即追加ボックス) & Toast
+   Quick Add Bar (タブ直下に常時固定・スクロールしても表示を継続) & Toast
    ========================================================================== */
 
 .quick-add-bar {
-  margin-bottom: 10px;
+  flex-shrink: 0;
+  padding: 9px 12px 10px;
+  background:
+    linear-gradient(180deg, rgba(46, 26, 13, 0.72) 0%, rgba(56, 34, 18, 0.62) 100%),
+    url("./assets/wood_board.webp") center / 420px repeat;
+  border-bottom: 1.5px solid rgba(201, 148, 56, 0.6);
+  box-shadow: 0 3px 10px rgba(20, 9, 2, 0.34);
+  z-index: 15;
 }
 
 .dump-form {

@@ -12,8 +12,8 @@ import {
   DEFAULT_SYSTEM_PROMPT_DUMP,
   DEFAULT_SYSTEM_PROMPT_SUGGEST,
   ENERGIES,
-  GENRES,
   PLACES,
+  normalizeGenre,
 } from './storage.js';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -235,7 +235,7 @@ export function sanitizeExtractedTasks(rawNewTasks, existingActiveTasks = []) {
     if (existingNormSet.has(norm) || seenInBatch.has(norm)) continue;
     seenInBatch.add(norm);
 
-    const genre = GENRES.includes(item.genre) ? item.genre : GENRES[0];
+    const genre = normalizeGenre(item.genre);
     const place = PLACES.includes(item.place) ? item.place : 'どこでも';
     const energy = ENERGIES.includes(item.energy) ? item.energy : '中';
     const microStep = String(item.microStep ?? item.micro_step ?? '').trim();

@@ -11,10 +11,18 @@ export const MAX_UNDO_STACK = 20;
 export const MAX_HISTORY_ITEMS = 500;
 export const BACKUP_REMINDER_DAYS = 7;
 
-export const GENRES = ['生活', '仕事・開発', '趣味', '買い物'];
+export const GENRES = ['仕事', '買い物', '生活', '趣味'];
+export const GENRE_ALIASES = {
+  '仕事・開発': '仕事',
+};
 export const PLACES = ['家', '外', 'PC', 'どこでも'];
 export const ENERGIES = ['高', '中', '低'];
 export const TASK_STATUSES = ['todo', 'done', 'frozen', 'deleted'];
+
+export function normalizeGenre(rawGenre) {
+  const mapped = GENRE_ALIASES[rawGenre] ?? rawGenre;
+  return GENRES.includes(mapped) ? mapped : GENRES[0];
+}
 
 export const AVAILABLE_MODELS = [
   'gemini-4-neon',
@@ -52,7 +60,7 @@ export const DEFAULT_SYSTEM_PROMPT_DUMP = `あなたはADHD特性のあるユー
 - 今の入力内容から「これなら今すぐ手をつけられそう」な既存タスクがあれば、その連番（例: T1）を recommended_task_ref に指定する。なければ null にする。
 
 # 属性の選択肢（必ずこの中から選ぶ）
-- genre: "生活" | "仕事・開発" | "趣味" | "買い物"
+- genre: "仕事" | "買い物" | "生活" | "趣味"
 - energy: "高" | "中" | "低"
 
 # 出力形式（必ず以下のJSON形式のみで返すこと）
@@ -164,7 +172,7 @@ function normalizeSubtask(raw) {
 
 function normalizeTask(raw) {
   const now = getLocalISOString();
-  const genre = GENRES.includes(raw?.genre) ? raw.genre : GENRES[0];
+  const genre = normalizeGenre(raw?.genre);
   const place = PLACES.includes(raw?.place) ? raw.place : 'どこでも';
   const energy = ENERGIES.includes(raw?.energy) ? raw.energy : '中';
   const status = TASK_STATUSES.includes(raw?.status) ? raw.status : 'todo';
@@ -200,7 +208,7 @@ function normalizeLog(raw) {
         .map((item) => ({
           id: typeof item.id === 'string' ? item.id : '',
           title: String(item.title).trim(),
-          genre: GENRES.includes(item.genre) ? item.genre : GENRES[0],
+          genre: normalizeGenre(item.genre),
         }))
     : [];
 
@@ -485,7 +493,7 @@ class StorageManager {
   }
 
   addTask(
-    { title, genre = '生活', place = 'どこでも', locationHint = '', energy = '中', microStep = '' },
+    { title, genre = GENRES[0], place = 'どこでも', locationHint = '', energy = '中', microStep = '' },
     actor = 'user',
     customDetail = null,
     { recordUndo = true } = {}

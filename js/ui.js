@@ -8,22 +8,23 @@ import {
   GENRES,
   THINKING_LEVELS,
   getLocalDateKey,
+  normalizeGenre,
 } from './storage.js';
 import { CLEAR_STAMP_SVG, XP_PER_LEVEL, isComboActive } from './effects.js';
 
 export const TABS = [
   { id: 'logs', label: '思考ログ', emoji: '📝', type: 'logs' },
-  { id: 'genre_生活', label: '生活', emoji: '🏠', type: 'genre', genre: '生活' },
-  { id: 'genre_仕事・開発', label: '仕事・開発', emoji: '💻', type: 'genre', genre: '仕事・開発' },
-  { id: 'genre_趣味', label: '趣味', emoji: '🎨', type: 'genre', genre: '趣味' },
+  { id: 'genre_仕事', label: '仕事', emoji: '💻', type: 'genre', genre: '仕事' },
   { id: 'genre_買い物', label: '買い物', emoji: '🛒', type: 'genre', genre: '買い物' },
+  { id: 'genre_生活', label: '生活', emoji: '🏠', type: 'genre', genre: '生活' },
+  { id: 'genre_趣味', label: '趣味', emoji: '🎨', type: 'genre', genre: '趣味' },
 ];
 
 const GENRE_EMOJI = {
-  生活: '🏠',
-  '仕事・開発': '💻',
-  趣味: '🎨',
+  仕事: '💻',
   買い物: '🛒',
+  生活: '🏠',
+  趣味: '🎨',
 };
 
 const ACTION_LABELS = {
@@ -125,7 +126,9 @@ export class UIManager {
       if (!parsed || typeof parsed !== 'object') return;
 
       if (typeof parsed.activeTabId === 'string') {
-        const idx = TABS.findIndex((t) => t.id === parsed.activeTabId);
+        const normalizedTabId =
+          parsed.activeTabId === 'genre_仕事・開発' ? 'genre_仕事' : parsed.activeTabId;
+        const idx = TABS.findIndex((t) => t.id === normalizedTabId);
         if (idx !== -1) {
           this.activeTabIndex = idx;
           if (TABS[idx].type === 'genre') {
@@ -133,8 +136,8 @@ export class UIManager {
           }
         }
       }
-      if (typeof parsed.lastGenre === 'string' && GENRES.includes(parsed.lastGenre)) {
-        this._lastGenre = parsed.lastGenre;
+      if (typeof parsed.lastGenre === 'string') {
+        this._lastGenre = normalizeGenre(parsed.lastGenre);
       }
       if (Array.isArray(parsed.expandedTaskIds)) {
         this._expandedTaskIds = new Set(
@@ -143,7 +146,9 @@ export class UIManager {
       }
       if (Array.isArray(parsed.openCompletedGenres)) {
         this._openCompletedGenres = new Set(
-          parsed.openCompletedGenres.filter((g) => GENRES.includes(g))
+          parsed.openCompletedGenres
+            .filter((g) => typeof g === 'string')
+            .map((g) => normalizeGenre(g))
         );
       }
     } catch (_) {
